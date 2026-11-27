@@ -1,0 +1,29 @@
+## Field Notes
+
+Real-world findings from living with an E7: measured, not copied from the manual. Newest first. Each entry needs a date, what was observed, and how it was measured. When a note contradicts the manual, keep both and say which one you trust.
+
+Keep entries anonymous: no registration plates, VINs, locations or personal costs.
+
+---
+
+### 2026-08 · Metering home charging with a smart breaker
+
+A Tuya DIN-rail energy breaker (category `dlq`, model `KB-A1T-A`) on the charger's dedicated circuit works well as a charging meter:
+
+- Its cumulative energy counter (DP 1, kWh × 0.01) gives the kWh delivered per session.
+- Live voltage, current and power are packed in DP 6 (8 bytes: V × 0.1, mA, W). The breaker only *pushes* that DP, now and then, and never includes it in a status reply. So "live" charging power is the last pushed value, not a real-time reading.
+- At 3.3 kW the E7 draws about 14–15 A, so choose a breaker rated for at least the 16 A circuit, continuous.
+
+### 2026-07 · Registration
+
+The registered colour name for White is **"Baoguang White"**.
+
+---
+
+### Wanted: help fill these in
+
+- Real energy use in kWh/100 km in city traffic, with A/C on and off (from the wall meter and the odometer)
+- Actual time from 20 % to 100 % on a 16 A home socket
+- Real range at 100 % in mixed Sri Lankan city driving
+- How much SoC regen returns going down a long hill
+- OBD2 results: see [obd2-and-diagnostics.md](obd2-and-diagnostics.md) › *Assumptions to test first*
