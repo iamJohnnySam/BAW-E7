@@ -29,6 +29,14 @@ h2 { font-size: 16px; margin: 0 0 4px; }
 p { margin: 0; }
 .muted { color: var(--ink-2); }
 .small { font-size: 13px; }
+.brand { display: flex; align-items: center; gap: 20px; }
+.car { width: 190px; height: auto; flex: none; }
+.c-body { fill: #f4f6f8; stroke: #7b858f; stroke-width: 2; stroke-linejoin: round; }
+.c-glass { fill: #56697a; } .c-roof { fill: #1d2125; stroke: #7b858f; stroke-width: 1.5; stroke-linejoin: round; }
+.c-trim, .c-tyre { fill: #23282d; } .c-tyre { stroke: #7b858f; } .c-rim { fill: #3d454c; }
+.c-line { fill: none; stroke: #aab3bb; stroke-width: 1.5; stroke-linecap: round; } .c-handle { stroke: #6c757d; stroke-width: 3; }
+.c-spoke { stroke: #c3cad0; stroke-width: 4; } .c-lamp { fill: #dff1ff; stroke: #7b858f; } .c-tail { fill: #c93434; }
+.c-bolt { fill: var(--series); } .c-shadow { fill: rgba(0,0,0,.18); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 button, select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 8px; padding: 8px 14px; min-height: 40px; }
 button { cursor: pointer; }
@@ -68,14 +76,33 @@ dt { color: var(--ink-2); } dd { margin: 0; overflow-wrap: anywhere; }
 ul { margin: 8px 0 0; padding-left: 20px; } li { margin: 4px 0; }
 footer { max-width: 1120px; margin: 0 auto; padding: 20px; }
 @media (max-width: 860px) { .tiles { grid-template-columns: 1fr 1fr; } .two { grid-template-columns: 1fr; } }
-@media (max-width: 420px) { .tiles { gap: 10px; } .value { font-size: 28px; } main, header { padding-left: 14px; padding-right: 14px; } }
+@media (max-width: 420px) { .tiles { gap: 10px; } .value { font-size: 28px; } .car { width: 120px; } .brand { gap: 12px; } main, header { padding-left: 14px; padding-right: 14px; } }
 </style>
 </head>
 <body>
 <header>
-  <div>
-    <h1>BAW E7 live data</h1>
-    <p class="muted" id="status" role="status">Not connected</p>
+  <div class="brand">
+    <svg class="car" viewBox="0 0 360 172" role="img" aria-label="Drawing of a BAW E7">
+      <ellipse cx="180" cy="165" rx="168" ry="5" class="c-shadow"/>
+      <path class="c-body" d="M11 143 Q6 141 6 132 L7 108 Q8 94 20 89 L70 77 L108 27 Q118 13 138 11 Q205 3 282 13 Q302 16 310 30 L336 78 Q351 84 352 98 L353 132 Q353 143 344 143 L321 143 A33 33 0 0 0 255 143 L97 143 A33 33 0 0 0 31 143 Z"/>
+      <path class="c-roof" d="M72 78 L108 27 Q118 13 138 11 Q205 3 282 13 Q302 16 310 30 L335 78 Z"/>
+      <path class="c-trim" d="M97 143 L99 135 L253 135 L255 143 Z"/>
+      <path class="c-glass" d="M83 76 L115 32 Q121 24 133 22 L176 18 L176 76 Z"/>
+      <path class="c-glass" d="M184 18 Q226 15 262 19 L272 76 L184 76 Z"/>
+      <path class="c-glass" d="M271 20 L281 22 Q293 24 299 34 L320 76 L281 76 Z"/>
+      <path class="c-line" d="M91 82 L91 112 Q92 126 101 134 M180 79 L180 135 M277 80 L276 98 Q272 108 262 116 M24 100 Q180 88 338 100"/>
+      <path class="c-line c-handle" d="M156 95 h14 M248 95 h14"/>
+      <path class="c-trim" d="M80 79 q-3 -11 9 -11 l5 0 l0 11 Z"/>
+      <path class="c-lamp" d="M12 100 Q15 94 27 92 L42 90 Q40 101 29 104 L11 106 Z"/>
+      <path class="c-tail" d="M339 84 Q349 87 350 98 L350 108 L341 106 Z"/>
+      <path class="c-bolt" d="M216 102 l-11 14 h8 l-3 11 l12 -15 h-8 l4 -10 Z"/>
+      <g><circle class="c-tyre" cx="64" cy="137.5" r="27.5"/><circle class="c-rim" cx="64" cy="137.5" r="17.5"/><path class="c-spoke" d="M64 137.5 V122 M64 137.5 L78.7 132.7 M64 137.5 L73.1 150 M64 137.5 L54.9 150 M64 137.5 L49.3 132.7"/><circle class="c-tyre" cx="64" cy="137.5" r="4"/></g>
+      <g><circle class="c-tyre" cx="288" cy="137.5" r="27.5"/><circle class="c-rim" cx="288" cy="137.5" r="17.5"/><path class="c-spoke" d="M288 137.5 V122 M288 137.5 L302.7 132.7 M288 137.5 L297.1 150 M288 137.5 L278.9 150 M288 137.5 L273.3 132.7"/><circle class="c-tyre" cx="288" cy="137.5" r="4"/></g>
+    </svg>
+    <div>
+      <h1>BAW E7 live data</h1>
+      <p class="muted" id="status" role="status">Not connected</p>
+    </div>
   </div>
   <div class="actions">
     <button class="primary" id="connect">Connect to adapter</button>
