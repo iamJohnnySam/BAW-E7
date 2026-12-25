@@ -12,7 +12,7 @@ Bluetooth ELM327 clone (sold as "V2.1", reports v1.5), read-only requests from a
 
 - The car answers on ISO 15765-4 CAN, 11-bit, 500 kbit/s.
 - Adapter voltage (`ATRV`) read 13.5 V. The car's power state was not recorded.
-- All 17 standard live-data PIDs the car lists returned raw zero. Standard fault-code requests were rejected.
+- All 17 standard live-data PIDs the car lists returned raw zero while parked, as did five it answers without listing (01, 04, 05, 0C, 0D). Standard fault-code requests were rejected.
 - Modules replied to UDS from `77A`, `7B9` and `7E8`, but the clone ignored the address and filter settings, so none could be read on its own.
 - No pack voltage, cell, temperature or SoC data yet.
 

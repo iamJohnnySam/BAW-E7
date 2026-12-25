@@ -235,6 +235,8 @@ async function identify(elm, onStep = () => {}) {
     if (base >= 0xC0 || (base >= 0x40 && !list.some(p => parseInt(p, 16) === base + 32))) break;
     base += 32; r = await elm.pid(base.toString(16).toUpperCase().padStart(2, '0'));
   }
+  // An E7 answers these without listing them.
+  for (const p of ['04', '05', '0C', '0D']) if (!info.pids.includes(p) && await elm.pid(p)) info.pids.push(p);
   onStep('Checking fault codes and modules');
   const f = parseFrames(await elm.send('03'));
   const ok = f.find(x => x.data[0] === 0x43), no = f.find(x => x.data[0] === 0x7F && x.data[1] === 3);
