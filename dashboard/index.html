@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BAW E7 live data</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,.10);
+  --series: #257de0; --accent: #1b64be; --band: rgba(37,125,224,.10);
+  --good: #0aac23; --warning: #fbb315; --critical: #dc3c3d;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,.10);
+    --series: #338ced; --accent: #2370cd; --band: rgba(51,140,237,.14);
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main, header { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; padding-top: 24px; padding-bottom: 16px; }
+h1 { font-size: 22px; line-height: 1.25; margin: 0; }
+h2 { font-size: 16px; margin: 0 0 4px; }
+p { margin: 0; }
+.muted { color: var(--ink-2); }
+.small { font-size: 13px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+button, select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 8px; padding: 8px 14px; min-height: 40px; }
+button { cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid var(--series); outline-offset: 2px; }
+.notice { border: 1px solid var(--axis); border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; background: var(--surface); }
+.notice.error { border-color: var(--critical); }
+.notice.demo { border: 2px dashed var(--warning); font-weight: 600; }
+[hidden] { display: none !important; }
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; min-width: 0; }
+.value { font-size: 34px; line-height: 1.2; font-weight: 600; margin: 4px 0; }
+.value .unit { font-size: 17px; font-weight: 400; color: var(--ink-2); margin-left: 4px; }
+.state { display: flex; gap: 6px; font-size: 13px; color: var(--ink-2); }
+.icon { flex: none; width: 16px; text-align: center; font-weight: 700; }
+.icon.good { color: var(--good); } .icon.critical { color: var(--critical); }
+.icon.warning { color: var(--ink); background: var(--warning); border-radius: 4px; color: #0b0b0b; height: 16px; line-height: 16px; margin-top: 2px; }
+section { margin-top: 16px; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 8px 0 12px; }
+.filters label { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }
+.plot { position: relative; height: 260px; }
+.plot svg { display: block; width: 100%; height: 100%; }
+.plot text { fill: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.tip { position: absolute; top: 4px; pointer-events: none; background: var(--surface); border: 1px solid var(--axis); border-radius: 8px; padding: 6px 10px; font-size: 13px; white-space: nowrap; }
+.tip strong { display: block; font-size: 15px; }
+.empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--ink-2); }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+th, td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--grid); vertical-align: top; }
+th { font-size: 13px; font-weight: 500; color: var(--ink-2); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+code { font: 13px ui-monospace, Consolas, monospace; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+dl { display: grid; grid-template-columns: minmax(110px, auto) 1fr; gap: 8px 16px; margin: 12px 0 0; }
+dt { color: var(--ink-2); } dd { margin: 0; overflow-wrap: anywhere; }
+ul { margin: 8px 0 0; padding-left: 20px; } li { margin: 4px 0; }
+footer { max-width: 1120px; margin: 0 auto; padding: 20px; }
+@media (max-width: 860px) { .tiles { grid-template-columns: 1fr 1fr; } .two { grid-template-columns: 1fr; } }
+@media (max-width: 420px) { .tiles { gap: 10px; } .value { font-size: 28px; } main, header { padding-left: 14px; padding-right: 14px; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>BAW E7 live data</h1>
+    <p class="muted" id="status" role="status">Not connected</p>
+  </div>
+  <div class="actions">
+    <button class="primary" id="connect">Connect to adapter</button>
+    <button id="demo">Try with simulated data</button>
+    <button id="save" disabled>Save CSV</button>
+  </div>
+</header>
+<main>
+  <div class="notice error" id="error" role="alert" hidden></div>
+  <div class="notice demo" id="demoNote" hidden>Simulated data. None of these numbers come from a car.</div>
+  <div class="notice" id="intro">
+    <strong>Before you connect</strong>
+    <ul>
+      <li>Park the car, plug the ELM327 adapter in with the car off, then switch the car on.</li>
+      <li>Pair the adapter in your computer's Bluetooth settings. The PIN is usually 1234 or 0000.</li>
+      <li>Choose Connect and pick the adapter's serial port. If several are listed, try each one.</li>
+    </ul>
+  </div>
+  <div class="tiles" id="tiles"></div>
+
+  <section class="card">
+    <h2 id="chartTitle">12 V system over time</h2>
+    <div class="filters">
+      <label>Range <select id="range"><option value="1">Last minute</option><option value="5" selected>Last 5 minutes</option><option value="15">Last 15 minutes</option><option value="60">Last hour</option></select></label>
+      <label>Reading <select id="metric"></select></label>
+    </div>
+    <div class="plot" id="plot" tabindex="0" role="img" aria-label="Line chart of the selected reading"></div>
+    <p class="muted small" id="chartNote"></p>
+  </section>
+
+  <section class="card">
+    <h2>Every reading the car offers</h2>
+    <p class="muted small">The car lists which standard readings it supports. One that has only ever sent zeros is marked as a likely placeholder and isn't shown as a real value.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Reading</th><th class="num">Now</th><th class="num">Lowest</th><th class="num">Highest</th><th>Raw</th><th>Status</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </section>
+
+  <div class="two">
+    <section class="card">
+      <h2>Connection</h2>
+      <dl id="facts"></dl>
+    </section>
+    <section class="card">
+      <h2>Not readable yet</h2>
+      <p>Pack voltage, cell voltages, battery and motor temperature, motor power and charging power.</p>
+      <p style="margin-top:8px" class="muted">These sit behind BAW's own requests to each module, and nobody has published them. Finding them takes an adapter that can address one module at a time. The Connection panel shows whether yours can.</p>
+    </section>
+  </div>
+</main>
+<footer class="muted small">
+  <p>Read only: this page can't clear faults or change settings in the car. It never asks for the VIN, and readings stay in this browser unless you save them.</p>
+  <p style="margin-top:6px">Don't use it while driving. Unplug the adapter when you finish: left in with the car off, it can drain the 12 V battery. Unofficial, and not a safety instrument.</p>
+</footer>
+
+<script id="core">
+'use strict';
+// ---- Core: no page access here, so it can also be tested outside a browser. ----
+
+// Only these commands can ever be sent. Everything here is adapter setup or a read.
+const ALLOWED = /^(AT(Z|E0|L0|S1|H1|SP0|SP6|DP|I|RV|AR|CF700|CM700|SH7E0|CRA7E8)|01[0-9A-F]{2}|03|3E00)$/;
+
+const u16 = b => b[0] * 256 + b[1];
+const pct = b => b[0] * 100 / 255;
+const PIDS = {
+  '04': ['Calculated load', '%', 1, 0, pct], '05': ['Coolant temperature', '°C', 1, 0, b => b[0] - 40],
+  '0C': ['Motor speed', 'rpm', 2, 0, b => u16(b) / 4], '0D': ['Vehicle speed', 'km/h', 1, 0, b => b[0]],
+  '1F': ['Time since start', 's', 2, 0, u16], '21': ['Distance with warning light on', 'km', 2, 0, u16],
+  '2F': ['Fuel level field', '%', 1, 0, pct], '30': ['Warm-ups since faults cleared', '', 1, 0, b => b[0]],
+  '31': ['Distance since faults cleared', 'km', 2, 0, u16], '33': ['Air pressure', 'kPa', 1, 0, b => b[0]],
+  '42': ['Control module voltage', 'V', 2, 2, b => u16(b) / 1000], '46': ['Outside temperature', '°C', 1, 0, b => b[0] - 40],
+  '49': ['Accelerator pedal, sensor D', '%', 1, 0, pct], '4A': ['Accelerator pedal, sensor E', '%', 1, 0, pct],
+  '4D': ['Time with warning light on', 'min', 2, 0, u16], '4E': ['Time since faults cleared', 'min', 2, 0, u16],
+  '5B': ['Battery remaining', '%', 1, 0, pct]
+};
+
+// Listed by the car, but shown raw because their layout hasn't been checked on this car.
+const RAW_NAMES = { '41': 'Monitor status', '67': 'Coolant temperature sensors', '7F': 'Run time', '9A': 'EV battery system data', 'A4': 'Gear', 'AA': 'Speed limiter' };
+
+// Splits an adapter reply into whole messages per sender, joining multi-frame ones.
+function parseFrames(text) {
+  const out = [], open = {};
+  for (const line of text.split(/[\r\n]+/)) {
+    const m = line.trim().match(/^([0-9A-F]{3})((?: ?[0-9A-F]{2})+)$/);
+    if (!m) continue;
+    const id = m[1], b = m[2].replace(/ /g, '').match(/../g).map(h => parseInt(h, 16));
+    const kind = b[0] >> 4;
+    if (kind === 0) { const n = b[0]; if (n > 0 && b.length > n) out.push({ id, data: b.slice(1, 1 + n) }); }
+    else if (kind === 1 && b.length === 8) open[id] = { n: (b[0] & 15) * 256 + b[1], data: b.slice(2), next: 1 };
+    else if (kind === 2 && open[id]) {
+      const o = open[id];
+      if ((b[0] & 15) !== o.next) { delete open[id]; continue; }
+      o.next = (o.next + 1) & 15; o.data.push(...b.slice(1));
+      if (o.data.length >= o.n) { out.push({ id, data: o.data.slice(0, o.n) }); delete open[id]; }
+    }
+  }
+  return out;
+}
+
+function supportedFrom(base, bytes) {
+  const list = [];
+  for (let i = 0; i < 32; i++) if (bytes[i >> 3] & (0x80 >> (i & 7))) list.push((base + i + 1).toString(16).toUpperCase().padStart(2, '0'));
+  return list;
+}
+
+function faultCode(a, b) { return 'PCBU'[a >> 6] + ((a >> 4) & 3) + (a & 15).toString(16).toUpperCase() + b.toString(16).toUpperCase().padStart(2, '0'); }
+
+function twelveVolt(v) {
+  if (v < 12) return ['critical', '!', 'Low. The battery needs a check'];
+  if (v < 12.6) return ['warning', '!', 'Below the healthy 12.6 V'];
+  if (v < 13.7) return ['good', '✓', 'In the healthy range'];
+  if (v <= 14.3) return ['good', '✓', 'Being charged by the car'];
+  return ['warning', '!', 'Above the expected 14.3 V'];
+}
+
+// transport: { write(text) → Promise, onData: fn }
+class Elm {
+  constructor(transport) { this.t = transport; this.buf = ''; this.wait = null; this.queue = Promise.resolve(); transport.onData = s => this.feed(s); }
+  feed(s) {
+    this.buf += s.replace(/\0/g, '');
+    if (this.wait && this.buf.includes('>')) { const w = this.wait, r = this.buf.split('>')[0]; this.wait = null; this.buf = ''; clearTimeout(w.timer); w.resolve(r.trim()); }
+  }
+  fail(err) { if (this.wait) { const w = this.wait; this.wait = null; clearTimeout(w.timer); w.reject(err); } }
+  send(cmd, ms = 3000) {
+    if (!ALLOWED.test(cmd)) return Promise.reject(new Error('Blocked command: ' + cmd));
+    const run = () => new Promise((resolve, reject) => {
+      this.buf = '';
+      this.wait = { resolve, reject, timer: setTimeout(() => this.fail(new Error('The adapter did not answer ' + cmd)), ms) };
+      this.t.write(cmd + '\r').catch(e => this.fail(e));
+    });
+    const p = this.queue.then(run); this.queue = p.catch(() => {}); return p;
+  }
+  // Returns { data, id }, or null when nobody answered this PID.
+  async pid(pid, ms) {
+    const want = parseInt(pid, 16), f = parseFrames(await this.send('01' + pid, ms)).find(f => f.data[0] === 0x41 && f.data[1] === want);
+    return f ? { id: f.id, data: f.data.slice(2) } : null;
+  }
+  async volts() { const m = (await this.send('ATRV')).match(/(\d+(?:\.\d+)?)\s*V/i); return m ? +m[1] : null; }
+}
+
+const SETUP = ['ATE0', 'ATL0', 'ATS1', 'ATH1', 'ATSP0'];
+async function identify(elm, onStep = () => {}) {
+  const info = { adapter: 'Unknown', protocol: 'Unknown', pids: [], modules: [], addressing: 'unknown', faults: 'No answer' };
+  onStep('Starting the adapter');
+  const z = await elm.send('ATZ', 6000);
+  info.adapter = (z.match(/ELM327[^\r\n]*/i) || [z.split(/[\r\n]+/).pop() || 'Unknown'])[0].trim();
+  for (const c of SETUP) await elm.send(c);
+  onStep('Looking for the car');
+  let base = 0, r = await elm.pid('00', 15000);
+  if (!r) throw new Error('The adapter works, but the car did not answer. Check that the car is switched on.');
+  info.protocol = (await elm.send('ATDP')).replace(/^AUTO,\s*/i, '');
+  // Ask for each block in turn. This car's first block is empty but later ones are not, so always try the first three.
+  while (true) {
+    const list = r ? supportedFrom(base, r.data) : [];
+    info.pids.push(...list.filter(p => parseInt(p, 16) % 32 !== 0));
+    if (base >= 0xC0 || (base >= 0x40 && !list.some(p => parseInt(p, 16) === base + 32))) break;
+    base += 32; r = await elm.pid(base.toString(16).toUpperCase().padStart(2, '0'));
+  }
+  onStep('Checking fault codes and modules');
+  const f = parseFrames(await elm.send('03'));
+  const ok = f.find(x => x.data[0] === 0x43), no = f.find(x => x.data[0] === 0x7F && x.data[1] === 3);
+  if (ok) { const c = []; for (let i = 2; i + 1 < ok.data.length && c.length < ok.data[1]; i += 2) c.push(faultCode(ok.data[i], ok.data[i + 1])); info.faults = c.length ? c.join(', ') : 'None stored'; }
+  else if (no) info.faults = 'The car does not support this request';
+  const alive = async () => parseFrames(await elm.send('3E00')).filter(x => x.data[0] === 0x7E).map(x => x.id);
+  await elm.send('ATCF700'); await elm.send('ATCM700');
+  const seen = new Set(); for (let i = 0; i < 15; i++) (await alive()).forEach(id => seen.add(id));
+  info.modules = [...seen].sort();
+  // Ask one module only. A reply from anyone else means the adapter ignored the address.
+  await elm.send('ATAR'); await elm.send('ATSH7E0'); await elm.send('ATCRA7E8');
+  const got = []; for (let i = 0; i < 4; i++) got.push(...await alive());
+  if (got.some(id => id !== '7E8')) info.addressing = 'no';
+  else if (got.length && seen.size > 1) info.addressing = 'yes';
+  // Some clones keep the filters even after ATAR, which makes later readings drop out. A restart clears them.
+  onStep('Getting ready to read');
+  await elm.send('ATZ', 6000);
+  for (const c of SETUP) await elm.send(c);
+  await elm.pid('00', 15000);
+  return info;
+}
+
+// Simulated adapter for trying the page without a car.
+class DemoTransport {
+  constructor() { this.t0 = Date.now(); this.onData = () => {}; }
+  async write(text) { const c = text.trim(); setTimeout(() => this.onData(this.reply(c) + '\r\r>'), 15); }
+  reply(c) {
+    const s = (Date.now() - this.t0) / 1000, h = n => Math.max(0, Math.round(n)).toString(16).toUpperCase().padStart(2, '0');
+    const w = n => { const x = h(n).padStart(4, '0'); return x.slice(0, 2) + ' ' + x.slice(2); };
+    if (c === 'ATZ') return 'ELM327 (simulated)';
+    if (c === 'ATDP') return 'AUTO, ISO 15765-4 (CAN 11/500)';
+    if (c === 'ATRV') return (13.9 + 0.12 * Math.sin(s / 7) + 0.05 * Math.sin(s * 1.7)).toFixed(1) + 'V';
+    if (c.startsWith('AT')) return 'OK';
+    if (c === '3E00') return '7E8 02 7E 00';
+    if (c === '03') return '7E8 03 7F 03 11';
+    const pedal = Math.max(0, 90 * Math.sin(s / 5));
+    const v = { '00': '00 00 00 00', '20': '80 03 80 01', '40': '44 C0 00 20', '21': w(0), '2F': h(184 - s / 60), '30': h(12), '31': w(431), '42': w(13850 + 90 * Math.sin(s / 7)), '46': h(70), '49': h(pedal), '4A': h(pedal), '5B': h(184 - s / 60) }[c.slice(2)];
+    if (!v) return 'NO DATA';
+    return `7E8 ${h(v.split(' ').length + 2)} 41 ${c.slice(2)} ${v}`;
+  }
+  async close() {}
+}
+</script>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const svg = (tag, attrs) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+const KEEP_MS = 60 * 60 * 1000;
+let session = null, metrics = new Map(), info = null, simulated = false, hoverT = null;
+
+class SerialTransport {
+  constructor(port) { this.port = port; this.onData = () => {}; this.onLost = () => {}; }
+  async open() {
+    await this.port.open({ baudRate: 38400 });
+    this.writer = this.port.writable.getWriter(); this.reader = this.port.readable.getReader();
+    this.loop = (async () => {
+      const dec = new TextDecoder();
+      try { while (true) { const { value, done } = await this.reader.read(); if (done) break; this.onData(dec.decode(value, { stream: true })); } }
+      catch (e) { this.onLost(e); }
+    })();
+  }
+  write(text) { return this.writer.write(new TextEncoder().encode(text)); }
+  async close() {
+    try { await this.reader.cancel(); } catch {}
+    await this.loop;
+    try { this.reader.releaseLock(); } catch {}
+    try { this.writer.releaseLock(); } catch {}
+    try { await this.port.close(); } catch {}
+  }
+}
+
+function newMetric(key, name, unit, digits) { return { key, name, unit, digits, raw: '', now: null, min: null, max: null, live: false, points: [] }; }
+function resetData() { metrics = new Map([['V12', Object.assign(newMetric('V12', '12 V system', 'V', 1), { live: true })]]); info = null; hoverT = null; $('metric').replaceChildren(); }
+const show = (m, v) => v === null || v === undefined ? '–' : v.toFixed(m.digits) + (m.unit ? ' ' + m.unit : '');
+
+function record(m, value, raw) {
+  const t = Date.now();
+  if (raw) m.raw = raw;
+  if (!m.live) return;
+  m.now = value;
+  if (value !== null) { m.min = m.min === null ? value : Math.min(m.min, value); m.max = m.max === null ? value : Math.max(m.max, value); }
+  m.points.push([t, value]);
+  while (m.points.length && m.points[0][0] < t - KEEP_MS) m.points.shift();
+}
+
+async function start(makeTransport, isDemo) {
+  $('error').hidden = true; $('connect').disabled = $('demo').disabled = true;
+  const s = { stop: false, transport: null }; session = s;
+  try {
+    s.transport = await makeTransport();
+    resetData(); simulated = isDemo; $('demoNote').hidden = !isDemo; $('intro').hidden = true; render();
+    const elm = new Elm(s.transport); s.elm = elm;
+    s.transport.onLost = () => { s.lost = true; elm.fail(new Error('The connection to the adapter was lost.')); };
+    $('connect').textContent = 'Disconnect'; $('connect').className = ''; $('connect').disabled = false;
+    info = await identify(elm, t => { $('status').textContent = t + '…'; });
+    for (const p of info.pids) { const d = PIDS[p]; metrics.set(p, d ? newMetric(p, d[0], d[1], d[3]) : newMetric(p, (RAW_NAMES[p] || 'Unknown reading') + ' (' + p + ', raw)', '', 0)); }
+    $('status').textContent = isDemo ? 'Showing simulated data' : 'Connected, updating live';
+    $('save').disabled = false;
+    let misses = 0, turn = 0;
+    while (!s.stop) {
+      const began = Date.now();
+      // Live readings every pass; zero-only ones three at a time, so they don't slow the rest down.
+      const idle = [...metrics.values()].filter(m => !m.live), first = turn === 0;
+      const due = first ? idle : idle.filter((_, i) => i % Math.ceil(idle.length / 3) === turn % Math.ceil(idle.length / 3));
+      turn++;
+      for (const m of [...[...metrics.values()].filter(m => m.live), ...due]) {
+        if (s.stop) break;
+        try {
+          if (m.key === 'V12') { const v = await elm.volts(); record(m, v, v === null ? '' : 'ATRV'); }
+          else {
+            const r = await elm.pid(m.key), d = PIDS[m.key], bytes = r ? r.data : [];
+            if (bytes.some(b => b)) m.live = true;
+            record(m, d && bytes.length >= d[2] ? d[4](bytes) : null, bytes.map(b => b.toString(16).toUpperCase().padStart(2, '0')).join(' '));
+          }
+          misses = 0;
+        } catch (e) { if (s.lost || ++misses >= 3) throw e; }
+      }
+      render();
+      await new Promise(r => setTimeout(r, Math.max(50, 1000 - (Date.now() - began))));
+    }
+    $('status').textContent = 'Disconnected. The last readings are still shown';
+  } catch (e) {
+    if (e.name === 'NotFoundError') $('status').textContent = 'No port chosen';
+    else if (s.stop) $('status').textContent = 'Disconnected';
+    else {
+      $('status').textContent = 'Not connected';
+      $('error').textContent = e.name === 'NetworkError' || e.name === 'InvalidStateError'
+        ? 'That port could not be opened. Close any other app using the adapter, or try a different port.' : e.message;
+      $('error').hidden = false;
+    }
+  } finally {
+    if (s.transport) await s.transport.close();
+    session = null;
+    $('connect').textContent = 'Connect to adapter'; $('connect').className = 'primary'; $('connect').disabled = $('demo').disabled = false;
+  }
+}
+
+$('connect').onclick = () => {
+  if (session) { session.stop = true; $('connect').disabled = true; if (session.elm) session.elm.fail(new Error('Stopped')); return; }
+  if (!('serial' in navigator)) { $('error').textContent = "This browser can't reach serial adapters. Open this page in Chrome or Edge on a computer."; $('error').hidden = false; return; }
+  start(async () => { const t = new SerialTransport(await navigator.serial.requestPort()); await t.open(); return t; }, false);
+};
+$('demo').onclick = () => start(async () => new DemoTransport(), true);
+
+function render() { renderTiles(); renderRows(); renderFacts(); renderChart(); }
+
+function renderTiles() {
+  const tiles = [['V12', '12 V system'], ['5B', 'Battery remaining'], ['46', 'Outside temperature'], ['49', 'Accelerator pedal']];
+  $('tiles').replaceChildren(...tiles.map(([key, name]) => {
+    const m = metrics.get(key), c = el('div', 'card'), has = m && m.live && m.now !== null;
+    c.append(el('p', 'muted', name));
+    const v = el('p', 'value', has ? m.now.toFixed(m.digits) : '–');
+    if (has) v.append(el('span', 'unit', m.unit));
+    c.append(v);
+    let st = ['', '', 'Waiting for a connection'];
+    if (info) st = has ? (key === 'V12' ? twelveVolt(m.now) : ['', '', simulated ? 'Simulated' : 'Live from the car']) : m ? ['', '', 'The car only sends zero'] : ['', '', 'Not offered by the car'];
+    const s = el('p', 'state'); if (st[1]) s.append(el('span', 'icon ' + st[0], st[1])); s.append(el('span', '', st[2]));
+    c.append(s); return c;
+  }));
+}
+
+function renderRows() {
+  $('rows').replaceChildren(...[...metrics.values()].map(m => {
+    const tr = el('tr'); tr.append(el('td', '', m.name));
+    for (const v of [m.now, m.min, m.max]) tr.append(el('td', 'num', show(m, v)));
+    const raw = el('td'); raw.append(el('code', '', m.raw || '–')); tr.append(raw);
+    tr.append(el('td', 'muted', m.key === 'V12' ? 'Measured by the adapter' : !info ? '–' : !m.raw ? 'No answer' : !m.live ? 'Only zeros, likely a placeholder' : PIDS[m.key] ? 'Live' : 'Live, not decoded'));
+    return tr;
+  }));
+}
+
+function renderFacts() {
+  const a = { yes: 'Yes', no: 'No. It ignores the address, so replies from different modules get mixed', unknown: "Couldn't tell" };
+  const f = info ? [['Adapter', info.adapter], ['Car protocol', info.protocol], ['Modules answering', info.modules.join(', ') || 'None'], ['Can address one module', a[info.addressing]], ['Standard fault codes', info.faults]]
+    : [['Adapter', '–'], ['Car protocol', '–'], ['Modules answering', '–'], ['Can address one module', '–'], ['Standard fault codes', '–']];
+  $('facts').replaceChildren(...f.flatMap(([k, v]) => [el('dt', '', k), el('dd', '', v)]));
+}
+
+function ticks(lo, hi) {
+  const span = hi - lo, p = Math.pow(10, Math.floor(Math.log10(span / 4))), step = [1, 2, 5, 10].map(k => k * p).find(k => span / k <= 5), out = [];
+  for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + step * 1e-6; v += step) out.push(v);
+  return { out, digits: Math.max(0, -Math.floor(Math.log10(step) + 1e-9)) };
+}
+
+function renderChart() {
+  const sel = $('metric'), avail = [...metrics.values()].filter(m => m.live && (m.key === 'V12' || PIDS[m.key]));
+  if (sel.options.length !== avail.length) { const keep = sel.value; sel.replaceChildren(...avail.map(m => { const o = el('option', '', m.name); o.value = m.key; return o; })); if (avail.some(m => m.key === keep)) sel.value = keep; }
+  const m = metrics.get(sel.value) || metrics.get('V12'), plot = $('plot'), mins = +$('range').value;
+  $('chartTitle').textContent = m.name + ' over time';
+  $('chartNote').textContent = m.key === 'V12' ? 'Shaded band: 12.6 to 14.3 V, from healthy at rest to being charged. A cheap adapter can read a few tenths off.' : '';
+  const last = m.points.length ? m.points[m.points.length - 1][0] : 0, from = last - mins * 60000, pts = m.points.filter(p => p[0] >= from), vals = pts.filter(p => p[1] !== null).map(p => p[1]);
+  if (vals.length < 2) { plot.replaceChildren(el('div', 'empty', 'The chart starts once readings arrive.')); return; }
+  const W = plot.clientWidth, H = plot.clientHeight, L = 48, R = 12, T = 12, B = 28;
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  if (m.key === 'V12') { lo = Math.min(lo, 12); hi = Math.max(hi, 14.6); } else if (m.unit === '%') { lo = 0; hi = 100; } else { const pad = Math.max((hi - lo) * .1, 1); lo -= pad; hi += pad; }
+  const x = t => L + (t - from) / (last - from) * (W - L - R), y = v => H - B - (v - lo) / (hi - lo) * (H - T - B);
+  const g = svg('svg', { viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true' });
+  if (m.key === 'V12') g.append(svg('rect', { x: L, width: W - L - R, y: y(14.3), height: y(12.6) - y(14.3), fill: 'var(--band)' }));
+  const tk = ticks(lo, hi);
+  for (const v of tk.out) { g.append(svg('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: 'var(--grid)' })); const t = svg('text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }); t.textContent = v.toFixed(tk.digits); g.append(t); }
+  for (const [f, a] of [[0, 'start'], [.5, 'middle'], [1, 'end']]) { const t = svg('text', { x: L + f * (W - L - R), y: H - 8, 'text-anchor': a }); t.textContent = new Date(from + f * (last - from)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }); g.append(t); }
+  let d = '', pen = false, prev = 0;
+  for (const [t, v] of pts) { if (v === null || t - prev > 10000) pen = false; if (v !== null) { d += (pen ? 'L' : 'M') + x(t).toFixed(1) + ' ' + y(v).toFixed(1); pen = true; } prev = t; }
+  g.append(svg('path', { d, fill: 'none', stroke: 'var(--series)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+  plot.replaceChildren(g);
+  plot.setAttribute('aria-label', `${m.name}: now ${show(m, m.now)}, lowest ${show(m, m.min)}, highest ${show(m, m.max)}`);
+  if (hoverT !== null) {
+    const good = pts.filter(p => p[1] !== null), p = good.reduce((a, b) => Math.abs(b[0] - hoverT) < Math.abs(a[0] - hoverT) ? b : a), px = x(p[0]);
+    g.append(svg('line', { x1: px, x2: px, y1: T, y2: H - B, stroke: 'var(--axis)' }), svg('circle', { cx: px, cy: y(p[1]), r: 4, fill: 'var(--series)', stroke: 'var(--surface)', 'stroke-width': 2 }));
+    const tip = el('div', 'tip'); tip.append(el('strong', '', show(m, p[1])), el('span', 'muted', new Date(p[0]).toLocaleTimeString()));
+    plot.append(tip); tip.style.left = Math.max(0, Math.min(px + 10, W - tip.offsetWidth)) + 'px';
+  }
+  plot._scale = { from, last, L, R, W };
+}
+$('plot').addEventListener('pointermove', e => { const s = $('plot')._scale; if (!s) return; hoverT = s.from + (e.clientX - $('plot').getBoundingClientRect().left - s.L) / (s.W - s.L - s.R) * (s.last - s.from); renderChart(); });
+$('plot').addEventListener('pointerleave', () => { hoverT = null; renderChart(); });
+$('plot').addEventListener('blur', () => { hoverT = null; renderChart(); });
+$('plot').addEventListener('keydown', e => { const s = $('plot')._scale; if (!s || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return; e.preventDefault(); hoverT = Math.max(s.from, Math.min(s.last, (hoverT ?? s.last) + (e.key === 'ArrowLeft' ? -1 : 1) * (s.last - s.from) / 50)); renderChart(); });
+$('range').onchange = $('metric').onchange = renderChart;
+addEventListener('resize', renderChart);
+
+function csv() {
+  const q = s => '"' + String(s).replace(/"/g, '""') + '"', lines = [];
+  for (const m of metrics.values()) for (const [t, v] of m.points) if (v !== null) lines.push([t, [new Date(t).toISOString(), q(m.name), +v.toFixed(3), q(m.unit), simulated ? 'simulated' : 'car'].join(',')]);
+  return 'time_utc,reading,value,unit,source\r\n' + lines.sort((a, b) => a[0] - b[0]).map(l => l[1]).join('\r\n') + '\r\n';
+}
+$('save').onclick = () => {
+  const a = el('a'); a.href = URL.createObjectURL(new Blob([csv()], { type: 'text/csv' }));
+  a.download = `baw-e7-${simulated ? 'simulated-' : ''}${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+resetData(); render();
+</script>
+</body>
+</html>

@@ -40,6 +40,7 @@ Read only the file the question needs:
 | Breakdown, towing, collision, flooding, fire, HV safety | [references/safety-and-emergency.md](references/safety-and-emergency.md) |
 | Phone numbers, service centres, LOLC bodyshop, insurance claims, shops, charging apps, owner guides, videos | [references/contacts-and-resources.md](references/contacts-and-resources.md) |
 | OBD2 port, ECUs on the bus, sanity ranges for live data, what is still unknown | [references/obd2-and-diagnostics.md](references/obd2-and-diagnostics.md) |
+| Viewing live data from the car in a browser (ELM327, read only) | [dashboard/index.html](dashboard/index.html) |
 | Real-world measurements from owners (consumption, charge times, findings) | [references/field-notes.md](references/field-notes.md) |
 
 ## How to answer

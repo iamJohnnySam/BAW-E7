@@ -6,6 +6,16 @@ Keep entries anonymous: no registration plates, VINs, locations or personal cost
 
 ---
 
+### 2026-12-25 · First OBD2 connection
+
+Bluetooth ELM327 clone (sold as "V2.1", reports v1.5), read-only requests from a PC:
+
+- The car answers on ISO 15765-4 CAN, 11-bit, 500 kbit/s.
+- Adapter voltage (`ATRV`) read 13.5 V. The car's power state was not recorded.
+- All 17 standard live-data PIDs the car lists returned raw zero. Standard fault-code requests were rejected.
+- Modules replied to UDS from `77A`, `7B9` and `7E8`, but the clone ignored the address and filter settings, so none could be read on its own.
+- No pack voltage, cell, temperature or SoC data yet.
+
 ### 2026-08 · Metering home charging with a smart breaker
 
 A Tuya DIN-rail energy breaker (category `dlq`, model `KB-A1T-A`) on the charger's dedicated circuit works well as a charging meter:
@@ -26,4 +36,4 @@ The registered colour name for White is **"Baoguang White"**.
 - Actual time from 20 % to 100 % on a 16 A home socket
 - Real range at 100 % in mixed Sri Lankan city driving
 - How much SoC regen returns going down a long hill
-- OBD2 results: see [obd2-and-diagnostics.md](obd2-and-diagnostics.md) › *Assumptions to test first*
+- More OBD2 results: see [obd2-and-diagnostics.md](obd2-and-diagnostics.md) › *Assumptions to test first*

@@ -42,10 +42,25 @@ Update later with `git -C ~/.claude/skills/baw-e7 pull`.
 | `references/contacts-and-resources.md` | Browns and LOLC contacts, shops, charging apps, owner guides, videos |
 | `references/obd2-and-diagnostics.md` | OBD2 port, ECUs, sanity ranges, open questions |
 | `references/field-notes.md` | Real-world measurements and findings |
+| `dashboard/index.html` | Live dashboard for an ELM327 adapter |
+
+## Live dashboard
+
+[`dashboard/index.html`](dashboard/index.html) shows what the car's OBD2 port gives out. It is one page with nothing to install, and readings stay on your computer.
+
+1. Plug an ELM327 adapter in with the car off, then switch the car on. Stay parked.
+2. Pair the adapter in your computer's Bluetooth settings. The PIN is usually 1234 or 0000.
+3. Download the page, open it in **Chrome or Edge on a computer**, choose *Connect to adapter* and pick its serial port.
+
+No car nearby? *Try with simulated data* shows how it works. *Save CSV* exports the readings.
+
+**What to expect:** on the one E7 tested so far, only the 12 V voltage is a real value. The car lists 17 standard readings but sent zero for all of them, and pack voltage, cells and temperatures aren't readable yet. The page picks up any reading that starts sending real values. It only reads: it can't clear faults or change settings, and it never asks for the VIN.
+
+If your car or adapter shows more, please open an issue. Say which readings appeared and whether the car was READY, charging or off.
 
 ## Roadmap
 
-The next step is reading live data from the car over an **OBD2 adapter**: battery voltage, cell balance, temperatures and real energy use. Whatever we learn goes into `obd2-and-diagnostics.md` and `field-notes.md`.
+The next step is getting past the standard readings to the car's own data: battery voltage, cell balance, temperatures and real energy use. Whatever we learn goes into `obd2-and-diagnostics.md` and `field-notes.md`.
 
 ## Contributing
 
