@@ -31,12 +31,12 @@ p { margin: 0; }
 .small { font-size: 13px; }
 .brand { display: flex; align-items: center; gap: 20px; }
 .car { width: 190px; height: auto; flex: none; }
-.c-body { fill: #f4f6f8; stroke: #7b858f; stroke-width: 2; stroke-linejoin: round; }
-.c-glass { fill: #56697a; } .c-roof { fill: #1d2125; stroke: #7b858f; stroke-width: 1.5; stroke-linejoin: round; }
-.c-trim, .c-tyre { fill: #23282d; } .c-tyre { stroke: #7b858f; } .c-rim { fill: #3d454c; }
-.c-line { fill: none; stroke: #aab3bb; stroke-width: 1.5; stroke-linecap: round; } .c-handle { stroke: #6c757d; stroke-width: 3; }
-.c-spoke { stroke: #c3cad0; stroke-width: 4; } .c-lamp { fill: #dff1ff; stroke: #7b858f; } .c-tail { fill: #c93434; }
-.c-bolt { fill: var(--series); } .c-shadow { fill: rgba(0,0,0,.18); }
+.c-body { fill: #f4f6f8; stroke: #8d98a3; stroke-width: 3; stroke-linejoin: round; }
+.c-roof { fill: #1d2125; stroke: #7b858f; stroke-width: 2.5; stroke-linejoin: round; } .c-glass { fill: #56697a; }
+.c-trim, .c-arch { fill: #1d2125; } .c-tyre { fill: #1d2125; stroke: #7b858f; stroke-width: 2; } .c-rim { fill: #3d454c; }
+.c-spoke { stroke: #c3cad0; stroke-width: 7; stroke-linecap: round; } .c-lamp { fill: #dff1ff; } .c-tail { fill: #a92c33; }
+.c-line { fill: none; stroke: #a5afb8; stroke-width: 3; stroke-linecap: round; } .c-handle { stroke: #6c757d; stroke-width: 7; }
+.c-antenna { stroke: #7b858f; } .c-shadow { fill: rgba(0,0,0,.18); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 button, select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 8px; padding: 8px 14px; min-height: 40px; }
 button { cursor: pointer; }
@@ -82,22 +82,24 @@ footer { max-width: 1120px; margin: 0 auto; padding: 20px; }
 <body>
 <header>
   <div class="brand">
-    <svg class="car" viewBox="0 0 360 172" role="img" aria-label="Drawing of a BAW E7">
-      <ellipse cx="180" cy="165" rx="168" ry="5" class="c-shadow"/>
-      <path class="c-body" d="M11 143 Q6 141 6 132 L7 108 Q8 94 20 89 L70 77 L108 27 Q118 13 138 11 Q205 3 282 13 Q302 16 310 30 L336 78 Q351 84 352 98 L353 132 Q353 143 344 143 L321 143 A33 33 0 0 0 255 143 L97 143 A33 33 0 0 0 31 143 Z"/>
-      <path class="c-roof" d="M72 78 L108 27 Q118 13 138 11 Q205 3 282 13 Q302 16 310 30 L335 78 Z"/>
-      <path class="c-trim" d="M97 143 L99 135 L253 135 L255 143 Z"/>
-      <path class="c-glass" d="M83 76 L115 32 Q121 24 133 22 L176 18 L176 76 Z"/>
-      <path class="c-glass" d="M184 18 Q226 15 262 19 L272 76 L184 76 Z"/>
-      <path class="c-glass" d="M271 20 L281 22 Q293 24 299 34 L320 76 L281 76 Z"/>
-      <path class="c-line" d="M91 82 L91 112 Q92 126 101 134 M180 79 L180 135 M277 80 L276 98 Q272 108 262 116 M24 100 Q180 88 338 100"/>
-      <path class="c-line c-handle" d="M156 95 h14 M248 95 h14"/>
-      <path class="c-trim" d="M80 79 q-3 -11 9 -11 l5 0 l0 11 Z"/>
-      <path class="c-lamp" d="M12 100 Q15 94 27 92 L42 90 Q40 101 29 104 L11 106 Z"/>
-      <path class="c-tail" d="M339 84 Q349 87 350 98 L350 108 L341 106 Z"/>
-      <path class="c-bolt" d="M216 102 l-11 14 h8 l-3 11 l12 -15 h-8 l4 -10 Z"/>
-      <g><circle class="c-tyre" cx="64" cy="137.5" r="27.5"/><circle class="c-rim" cx="64" cy="137.5" r="17.5"/><path class="c-spoke" d="M64 137.5 V122 M64 137.5 L78.7 132.7 M64 137.5 L73.1 150 M64 137.5 L54.9 150 M64 137.5 L49.3 132.7"/><circle class="c-tyre" cx="64" cy="137.5" r="4"/></g>
-      <g><circle class="c-tyre" cx="288" cy="137.5" r="27.5"/><circle class="c-rim" cx="288" cy="137.5" r="17.5"/><path class="c-spoke" d="M288 137.5 V122 M288 137.5 L302.7 132.7 M288 137.5 L297.1 150 M288 137.5 L278.9 150 M288 137.5 L273.3 132.7"/><circle class="c-tyre" cx="288" cy="137.5" r="4"/></g>
+    <svg class="car" viewBox="36 38 752 382" role="img" aria-label="Side view drawing of a white BAW E7 with a black roof">
+      <ellipse class="c-shadow" cx="412" cy="405" rx="352" ry="9"/>
+      <path class="c-arch" d="M119 346 A68 74 0 0 1 255 346 Z M607 346 A71 75 0 0 1 749 346 Z"/>
+      <path class="c-line c-antenna" d="M352 86 L402 46"/>
+      <path class="c-glass" d="M226 179 L350 88 L380 84 L262 188 Z"/>
+      <path class="c-roof" d="M256 188 Q296 138 352 90 Q410 72 482 71 Q600 72 690 86 L715 86 Q712 97 704 102 Q726 128 737 165 L480 175 Z"/>
+      <path class="c-body" d="M54 346 L50 312 L49 268 L62 240 L66 216 Q70 202 92 194 Q150 178 216 176 L230 179 L256 188 Q470 178 665 166 L737 163 Q751 165 752 180 L752 246 Q765 249 767 262 L773 292 Q772 328 762 340 L749 346 A71 75 0 0 0 607 346 L602 359 L257 363 L255 346 A68 74 0 0 0 119 349 Z"/>
+      <path class="c-glass" d="M287 183 Q302 146 346 118 Q388 92 471 90 L467 174 Z"/>
+      <path class="c-glass" d="M499 91 Q560 92 606 97 L606 166 L499 172 Z M613 98 Q645 114 662 158 Q662 164 655 164 L613 166 Z"/>
+      <path class="c-line" d="M268 190 L268 296 Q269 326 280 340 M482 176 L477 340 M682 168 Q672 214 632 256 Q606 282 602 322 M222 222 Q320 216 412 209 M492 205 L600 198 M284 336 Q440 336 592 322"/>
+      <path class="c-line c-handle" d="M420 207 h42 M607 195 h40"/>
+      <path class="c-trim" d="M289 160 Q291 151 303 151 L320 152 Q328 153 327 163 L326 176 Q325 181 317 181 L294 182 Q287 181 288 174 Z"/>
+      <path class="c-trim" d="M52 313 L94 315 L95 326 L54 325 Z M258 363 L602 359 L600 365 L262 368 Z"/>
+      <path class="c-trim" d="M65 237 L68 218 L127 214 L113 231 Q104 238 90 238 Z"/>
+      <path class="c-lamp" d="M76 232 L78 223 L115 220 L106 229 Q100 233 90 233 Z M66 301 L94 289 L95 299 Z"/>
+      <path class="c-tail" d="M706 181 L751 183 L750 245 L734 245 Q712 216 706 181 Z"/>
+      <circle class="c-tyre" cx="186" cy="347" r="58"/><circle class="c-rim" cx="186" cy="347" r="41"/><path class="c-spoke" d="M193.8 349.0 L220.9 355.9 M188.2 354.7 L195.7 381.7 M180.4 352.7 L160.8 372.8 M178.2 345.0 L151.1 338.1 M183.8 339.3 L176.3 312.3 M191.6 341.3 L211.2 321.2"/><circle class="c-tyre" cx="186" cy="347" r="8"/>
+      <circle class="c-tyre" cx="679" cy="347" r="58"/><circle class="c-rim" cx="679" cy="347" r="41"/><path class="c-spoke" d="M686.8 349.0 L713.9 355.9 M681.2 354.7 L688.7 381.7 M673.4 352.7 L653.8 372.8 M671.2 345.0 L644.1 338.1 M676.8 339.3 L669.3 312.3 M684.6 341.3 L704.2 321.2"/><circle class="c-tyre" cx="679" cy="347" r="8"/>
     </svg>
     <div>
       <h1>BAW E7 live data</h1>
