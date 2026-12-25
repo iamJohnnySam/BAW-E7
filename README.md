@@ -41,6 +41,7 @@ Update later with `git -C ~/.claude/skills/baw-e7 pull`.
 | `references/safety-and-emergency.md` | Breakdown, towing, collision, flood, fire |
 | `references/contacts-and-resources.md` | Browns and LOLC contacts, shops, charging apps, owner guides, videos |
 | `references/obd2-and-diagnostics.md` | OBD2 port, ECUs, sanity ranges, open questions |
+| `references/obd2-zeros-research.md` | Why the standard readings are zero, and how to get to the real data |
 | `references/field-notes.md` | Real-world measurements and findings |
 | `dashboard/index.html` | Live dashboard for an ELM327 adapter |
 | `recorder/` | Drive recorder for Windows: logs every reading to a file |
@@ -55,13 +56,15 @@ Update later with `git -C ~/.claude/skills/baw-e7 pull`.
 
 No car nearby? *Try with simulated data* shows how it works. *Save CSV* exports the readings.
 
+Set **The car is** to match what the car is doing, because the readings may depend on it. The page says whether the readings look real or like placeholders. With an adapter that can address one module at a time (such as an OBDLink MX+ or EX), *Read modules* asks each module for its name, part number, software version and fault codes. That part has only been tested with simulated replies.
+
 **What to expect:** on the one E7 tested so far, only the 12 V voltage is a real value. The car lists 17 standard readings but sent zero for all of them, and pack voltage, cells and temperatures aren't readable yet. The page picks up any reading that starts sending real values. It only reads: it can't clear faults or change settings, and it never asks for the VIN.
 
 If your car or adapter shows more, please open an issue. Say which readings appeared and whether the car was READY, charging or off.
 
 ## Drive recorder
 
-To see what changes on the road, copy the [`recorder`](recorder) folder to a Windows laptop and run `Start recording.cmd` while parked. It finds the paired adapter, saves every reply with a timestamp to `Documents\BAW-E7-drives`, and reconnects if Bluetooth drops. Press Q when parked again and it writes a summary of which readings changed.
+To see what changes on the road, copy the [`recorder`](recorder) folder to a Windows laptop and run `Start recording.cmd` while parked. It finds the paired adapter, saves every reply with a timestamp to `Documents\BAW-E7-drives`, and reconnects if Bluetooth drops. It asks what the car is doing (on, READY, driving or charging) and saves that with every row. Press Q when parked again and it writes a summary with a verdict on whether the readings are real.
 
 Only one program can use the adapter, so close the dashboard first. Keep the laptop lid open and secured, and don't touch it while driving.
 

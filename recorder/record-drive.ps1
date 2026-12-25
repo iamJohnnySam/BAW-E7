@@ -5,10 +5,13 @@ param(
   [string]$Port,                 # e.g. COM6. Found automatically for a paired adapter named OBDII or similar.
   [double]$Minutes = 0,          # Stop by itself after this long. 0 = until Q is pressed.
   [string]$Folder = (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'BAW-E7-drives'),
+  [int]$Baud = 38400,            # Bluetooth ignores this. Use 115200 for an OBDLink USB adapter.
+  [ValidateRange(0, 4)][int]$State = 0,   # 1 on but not READY, 2 READY and parked, 3 driving, 4 charging
   [switch]$NoPrompt
 )
 $ErrorActionPreference = 'Stop'
 $ic = [Globalization.CultureInfo]::InvariantCulture
+$stateNames = 'not noted', 'on, not READY', 'READY, parked', 'driving', 'charging'
 
 function Find-ObdPort {
   $all = Get-CimInstance Win32_PnPEntity | Where-Object { $_.DeviceID -like 'BTHENUM\*' }
@@ -34,7 +37,7 @@ function Send-Elm([string]$Command, [int]$TimeoutMs = 3000) {
 }
 
 function Connect-Car {
-  $script:serial = New-Object System.IO.Ports.SerialPort $Port, 38400, 'None', 8, 'One'
+  $script:serial = New-Object System.IO.Ports.SerialPort $Port, $Baud, 'None', 8, 'One'
   $script:serial.WriteTimeout = 3000
   $script:serial.Open()
   [void](Send-Elm 'ATZ' 6000)
@@ -62,7 +65,7 @@ function Get-Data([string]$Reply, [string]$Code) {
 
 function Write-Row([string]$Request, [string]$Reply) {
   $now = Get-Date
-  $script:log.WriteLine(('{0},{1},{2},"{3}"' -f $now.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ', $ic), ($now - $script:began).TotalSeconds.ToString('F1', $ic), $Request, $Reply.Replace('"', "'")))
+  $script:log.WriteLine(('{0},{1},{2},"{3}","{4}"' -f $now.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ', $ic), ($now - $script:began).TotalSeconds.ToString('F1', $ic), $Request, $Reply.Replace('"', "'"), $stateNames[$script:carState]))
 }
 
 function Save-Summary {
@@ -72,6 +75,17 @@ function Save-Summary {
     $what = if ($k -eq 'ATRV') { 'adapter voltage' } elseif ($s.NonZero) { "NOT ZERO, first at $($s.FirstAt) s" } else { 'always zero' }
     $lines += '{0}: {1} samples, {2} different values, {3}. Examples: {4}' -f $k, $s.Count, $s.Values.Count, $what, (@($s.Values.Keys | Select-Object -First 8) -join ' / ')
   }
+  # The control module's own supply voltage (0142) gives a placeholder away: a real one reads about 12 V in any state.
+  $lines += '', 'By car state:'
+  foreach ($k in $script:byState.Keys | Sort-Object) {
+    $b = $script:byState[$k]
+    $lines += '  {0}: {1} readings taken, {2}' -f $k, $b.Count, $(if ($b.Live.Count) { 'real data in ' + (@($b.Live.Keys | Sort-Object) -join ', ') } else { 'all zero' })
+  }
+  $live = @($script:seen.Keys | Where-Object { $script:seen[$_].NonZero })
+  $lines += '', $(if ($live.Count) { "VERDICT: real data found in $($live -join ', '). The standard readings are worth decoding." }
+    elseif ($script:byState.ContainsKey('driving') -and $script:seen.ContainsKey('010D')) { 'VERDICT: speed and everything else stayed zero while driving. These are placeholders, so a better adapter is the next step.' }
+    elseif ($script:seen.ContainsKey('0142')) { 'VERDICT: probably placeholders, because the car reports its own supply as 0 V. A recording marked as driving would confirm it.' }
+    else { 'VERDICT: not enough data yet.' })
   $lines += '', "Extra codes tried that the car does not list: $script:tried", "Lines heard while only listening: $script:heard"
   Set-Content -Path $script:summaryPath -Value $lines -Encoding UTF8
 }
@@ -79,6 +93,12 @@ function Save-Summary {
 function Add-Seen([string]$Key, [string]$Value) {
   if (-not $script:seen.ContainsKey($Key)) { $script:seen[$Key] = @{ Count = 0; Values = [ordered]@{}; NonZero = $false; FirstAt = '' } }
   $s = $script:seen[$Key]; $s.Count++
+  if ($Key -ne 'ATRV') {
+    $name = $stateNames[$script:carState]
+    if (-not $script:byState.ContainsKey($name)) { $script:byState[$name] = @{ Count = 0; Live = @{} } }
+    $script:byState[$name].Count++
+    if ($Value -match '[1-9A-F]') { $script:byState[$name].Live[$Key] = 1 }
+  }
   if ($s.Values.Count -lt 5000) { $s.Values[$Value] = 1 }
   if ($Key -ne 'ATRV' -and -not $s.NonZero -and $Value -match '[1-9A-F]') {
     $s.NonZero = $true; $s.FirstAt = [int]((Get-Date) - $script:began).TotalSeconds
@@ -92,7 +112,8 @@ if (-not $Port) { Write-Host 'No paired OBD adapter found. Pair it in Bluetooth 
 if (-not $NoPrompt) {
   Write-Host 'Set this up while parked: car in READY, laptop plugged in or charged, lid open, secured.'
   Write-Host "Close the dashboard page first, because only one program can use the adapter.`nDon't touch the laptop while driving.`n"
-  [void](Read-Host 'Press Enter to start recording')
+  Write-Host "What is the car doing now?`n  1  On, but not READY`n  2  READY and parked`n  3  Driving (choose this if you are about to set off)`n  4  Charging"
+  while ($State -notin 1..4) { $answer = Read-Host 'Type 1, 2, 3 or 4 and press Enter to start'; if ($answer -match '^[1-4]$') { $State = [int]$answer } }
 }
 
 # Keep Windows awake while this window is open. Closing the lid can still put it to sleep.
@@ -104,8 +125,8 @@ $name = 'drive-' + (Get-Date -Format 'yyyy-MM-dd-HHmmss')
 $csvPath = Join-Path $Folder "$name.csv"; $script:summaryPath = Join-Path $Folder "$name-summary.txt"
 $script:log = New-Object IO.StreamWriter $csvPath, $false, (New-Object Text.UTF8Encoding $false)
 $script:log.AutoFlush = $true   # Every row reaches the disk at once, so a crash loses nothing.
-$script:log.WriteLine('time_utc,seconds,request,reply')
-$script:began = Get-Date; $script:seen = @{}; $script:passes = 0; $script:drops = 0; $script:tried = 0; $script:heard = 0
+$script:log.WriteLine('time_utc,seconds,request,reply,car_state')
+$script:began = Get-Date; $script:seen = @{}; $script:passes = 0; $script:drops = 0; $script:tried = 0; $script:heard = 0; $script:byState = @{}; $script:carState = $State
 $codes = New-Object Collections.Generic.List[string]
 $extra = New-Object Collections.Generic.Queue[string]
 $failures = 0; $connected = $false; $lastListen = Get-Date; $stop = $false
@@ -124,7 +145,7 @@ try {
               foreach ($i in 0..30) { if ($b[$i -shr 3] -band (0x80 -shr ($i -band 7))) { $codes.Add(($base + $i + 1).ToString('X2')) } } }
           }
           foreach ($i in 1..255) { $h = $i.ToString('X2'); if ($i % 32 -and -not $codes.Contains($h)) { $extra.Enqueue($h) } }
-          Write-Host "Recording $($codes.Count) readings from $Port. Press Q when parked to stop.`n" -ForegroundColor Green
+          Write-Host "Recording $($codes.Count) readings from $Port, car state: $($stateNames[$script:carState]).`nWhen parked: press Q to stop, or 1 to 4 if the car's state changes.`n" -ForegroundColor Green
         }
       }
       $v = Send-Elm 'ATRV'; Write-Row 'ATRV' $v; Add-Seen 'ATRV' $v
@@ -157,7 +178,11 @@ try {
       }
     }
     if ($Minutes -gt 0 -and ((Get-Date) - $script:began).TotalMinutes -ge $Minutes) { $stop = $true }
-    if (-not $NoPrompt) { while ([Console]::KeyAvailable) { if ([Console]::ReadKey($true).Key -eq 'Q') { $stop = $true } } }
+    if (-not $NoPrompt) { while ([Console]::KeyAvailable) {
+      $key = [Console]::ReadKey($true).KeyChar
+      if ($key -eq 'q') { $stop = $true }
+      elseif ($key -match '[1-4]') { $script:carState = [int]"$key"; Write-Row 'STATE' $stateNames[$script:carState]; Write-Host "`nCar state is now: $($stateNames[$script:carState])" -ForegroundColor Cyan }
+    } }
   }
 } finally {
   Save-Summary; $script:log.Close(); Close-Car

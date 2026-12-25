@@ -94,7 +94,17 @@ footer { max-width: 1120px; margin: 0 auto; padding: 20px; }
       <li>Choose Connect and pick the adapter's serial port. If several are listed, try each one.</li>
     </ul>
   </div>
+  <div class="filters">
+    <label>The car is <select id="state"><option value="">Not noted</option><option>On, not READY</option><option>READY, parked</option><option>Charging</option><option>Driving (passenger only)</option></select></label>
+    <span class="muted small" style="align-self:center">Saved with every reading, so results can be compared.</span>
+  </div>
   <div class="tiles" id="tiles"></div>
+
+  <section class="card" id="verdict" hidden>
+    <h2>Are these readings real? <span id="verdictTitle"></span></h2>
+    <p id="verdictText"></p>
+    <p class="muted small" id="verdictStates" style="margin-top:8px"></p>
+  </section>
 
   <section class="card">
     <h2 id="chartTitle">12 V system over time</h2>
@@ -123,9 +133,19 @@ footer { max-width: 1120px; margin: 0 auto; padding: 20px; }
     <section class="card">
       <h2>Not readable yet</h2>
       <p>Pack voltage, cell voltages, battery and motor temperature, motor power and charging power.</p>
-      <p style="margin-top:8px" class="muted">These sit behind BAW's own requests to each module, and nobody has published them. Finding them takes an adapter that can address one module at a time. The Connection panel shows whether yours can.</p>
+      <p style="margin-top:8px" class="muted">These most likely sit behind BAW's own requests to each module, and we found no published list. The first step is an adapter that can address one module at a time, such as an OBDLink MX+ or EX. The <a href="https://github.com/iamJohnnySam/BAW-E7/blob/main/references/obd2-zeros-research.md">research notes</a> have the full plan.</p>
     </section>
   </div>
+
+  <section class="card">
+    <h2>Modules and their fault codes</h2>
+    <p class="muted small" id="moduleNote"></p>
+    <button id="readModules" style="margin-top:12px" disabled>Read modules</button>
+    <div class="scroll"><table id="moduleTable" hidden>
+      <thead><tr><th>Module</th><th>Details</th><th>Fault codes</th></tr></thead>
+      <tbody id="moduleRows"></tbody>
+    </table></div>
+  </section>
 </main>
 <footer class="muted small">
   <p>Read only: this page can't clear faults or change settings in the car. It never asks for the VIN, and readings stay in this browser unless you save them.</p>
@@ -137,7 +157,12 @@ footer { max-width: 1120px; margin: 0 auto; padding: 20px; }
 // ---- Core: no page access here, so it can also be tested outside a browser. ----
 
 // Only these commands can ever be sent. Everything here is adapter setup or a read.
-const ALLOWED = /^(AT(Z|E0|L0|S1|H1|SP0|SP6|DP|I|RV|AR|CF700|CM700|SH7E0|CRA7E8)|01[0-9A-F]{2}|03|3E00)$/;
+// 22F190 (VIN) and 22F18C (serial number) identify the car, so they are left out on purpose.
+const ALLOWED = /^(AT(Z|E0|L0|S1|H1|SP0|SP6|DP|I|RV|AR|CF700|CM700|(SH|FCSH)(772|7B1|7E0)|CRA(77A|7B9|7E8)|FCSD300000|FCSM1)|01[0-9A-F]{2}|03|3E00|22F1(87|8A|97|95)|1902FF)$/;
+
+// Request and reply addresses. Likely (reply = request + 8), but not yet confirmed on an E7.
+const MODULES = [['772', '77A'], ['7B1', '7B9'], ['7E0', '7E8']];
+const DETAILS = [['F197', 'Name'], ['F187', 'Part number'], ['F18A', 'Supplier'], ['F195', 'Software']];
 
 const u16 = b => b[0] * 256 + b[1];
 const pct = b => b[0] * 100 / 255;
@@ -154,7 +179,7 @@ const PIDS = {
 };
 
 // Listed by the car, but shown raw because their layout hasn't been checked on this car.
-const RAW_NAMES = { '41': 'Monitor status', '67': 'Coolant temperature sensors', '7F': 'Run time', '9A': 'EV battery system data', 'A4': 'Gear', 'AA': 'Speed limiter' };
+const RAW_NAMES = { '41': 'Monitor status', '67': 'Coolant temperature sensors', '7F': 'Run time', '9A': 'EV battery system data', 'A4': 'Gear' };
 
 // Splits an adapter reply into whole messages per sender, joining multi-frame ones.
 function parseFrames(text) {
@@ -246,31 +271,104 @@ async function identify(elm, onStep = () => {}) {
   await elm.send('ATCF700'); await elm.send('ATCM700');
   const seen = new Set(); for (let i = 0; i < 15; i++) (await alive()).forEach(id => seen.add(id));
   info.modules = [...seen].sort();
-  // Ask one module only. A reply from anyone else means the adapter ignored the address.
-  await elm.send('ATAR'); await elm.send('ATSH7E0'); await elm.send('ATCRA7E8');
-  const got = []; for (let i = 0; i < 4; i++) got.push(...await alive());
-  if (got.some(id => id !== '7E8')) info.addressing = 'no';
-  else if (got.length && seen.size > 1) info.addressing = 'yes';
+  // Ask 7E8's module, then a different one while still listening for 7E8. An adapter that applies the
+  // address gets replies from 7E8 the first time and silence the second time.
+  await elm.send('ATAR'); await elm.send('ATCRA7E8');
+  const ask = async h => { await elm.send('ATSH' + h); const ids = []; for (let i = 0; i < 4; i++) ids.push(...await alive()); return ids; };
+  const right = await ask('7E0'), wrong = await ask('772');
+  if (wrong.length || right.some(id => id !== '7E8')) info.addressing = 'no';
+  else if (right.length) info.addressing = 'yes';
   // Some clones keep the filters even after ATAR, which makes later readings drop out. A restart clears them.
   onStep('Getting ready to read');
+  await restart(elm);
+  return info;
+}
+
+async function restart(elm) {
   await elm.send('ATZ', 6000);
   for (const c of SETUP) await elm.send(c);
   await elm.pid('00', 15000);
-  return info;
+}
+
+function readable(bytes) {
+  const b = bytes.filter(x => x !== 0 && x !== 0xFF);
+  if (!b.length) return 'Empty';
+  return b.every(x => x >= 32 && x < 127) ? String.fromCharCode(...b).trim() : bytes.map(x => x.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+}
+
+// Real fault codes from a 19 02 reply: only those failing now or confirmed.
+function moduleFaults(data) {
+  const out = [];
+  for (let i = 3; i + 3 < data.length; i += 4) {
+    const st = data[i + 3];
+    if (st & 9) out.push(faultCode(data[i], data[i + 1]) + '-' + data[i + 2].toString(16).toUpperCase().padStart(2, '0') + (st & 1 ? ' (failing now)' : ' (stored)'));
+  }
+  return out;
+}
+
+// Reads identity and fault codes from each module in turn. Needs an adapter that applies addresses.
+async function readModules(elm, onStep = () => {}) {
+  const result = [];
+  for (const [req, res] of MODULES) {
+    onStep('Reading module ' + res);
+    await elm.send('ATZ', 6000);
+    for (const c of ['ATE0', 'ATL0', 'ATS1', 'ATH1', 'ATSP6', 'ATSH' + req, 'ATCRA' + res]) await elm.send(c);
+    let flow = true;
+    for (const c of ['ATFCSH' + req, 'ATFCSD300000', 'ATFCSM1']) if (!/OK/.test(await elm.send(c))) flow = false;
+    const ask = async c => {
+      const f = parseFrames(await elm.send(c, 6000));
+      if (f.some(x => x.id !== res)) throw new Error('The adapter mixed up replies from different modules, so this was stopped.');
+      return f;
+    };
+    const m = { id: res, answers: false, details: [], faults: 'No answer', flow };
+    m.answers = (await ask('3E00')).some(x => x.data[0] === 0x7E);
+    if (m.answers) {
+      for (const [did, label] of DETAILS) {
+        const f = (await ask('22' + did)).find(x => x.data[0] === 0x62 && x.data[1] === 0xF1 && x.data[2] === parseInt(did.slice(2), 16));
+        if (f) m.details.push([label, readable(f.data.slice(3))]);
+      }
+      const f = await ask('1902FF'), ok = f.find(x => x.data[0] === 0x59 && x.data[1] === 2);
+      if (ok) m.faults = moduleFaults(ok.data).join(', ') || 'None stored';
+      else if (f.some(x => x.data[0] === 0x7F)) m.faults = 'The module refused this request';
+    }
+    result.push(m);
+  }
+  return result;
+}
+
+// Decides what the zeros mean. The control module's own supply voltage (42) is the giveaway:
+// a working service reports about 12 V whatever the car is doing.
+function verdict(volts, liveCount, moduleVolts, moduleVoltsAnswered) {
+  if (moduleVolts > 6) return ['Real data', `The car reports its own supply as ${moduleVolts.toFixed(1)} V, so its standard readings work in this state.`];
+  if (liveCount) return ['Some real data', 'At least one standard reading is no longer zero. Note what the car was doing and save the CSV.'];
+  if (moduleVoltsAnswered && volts > 6) return ['Probably placeholders', `The car says its own supply is 0 V while the adapter measures ${volts.toFixed(1)} V. Both can't be true, so these zeros aren't real measurements.`];
+  return ['Not clear yet', 'All standard readings are zero or missing so far.'];
 }
 
 // Simulated adapter for trying the page without a car.
 class DemoTransport {
-  constructor() { this.t0 = Date.now(); this.onData = () => {}; }
+  constructor() { this.t0 = Date.now(); this.onData = () => {}; this.sh = ''; this.cra = ''; }
   async write(text) { const c = text.trim(); setTimeout(() => this.onData(this.reply(c) + '\r\r>'), 15); }
   reply(c) {
     const s = (Date.now() - this.t0) / 1000, h = n => Math.max(0, Math.round(n)).toString(16).toUpperCase().padStart(2, '0');
     const w = n => { const x = h(n).padStart(4, '0'); return x.slice(0, 2) + ' ' + x.slice(2); };
-    if (c === 'ATZ') return 'ELM327 (simulated)';
+    if (c === 'ATZ') { this.sh = this.cra = ''; return 'ELM327 (simulated)'; }
+    if (c === 'ATAR') { this.cra = ''; return 'OK'; }
+    if (/^AT(SH|CRA)/.test(c)) { this[c.startsWith('ATSH') ? 'sh' : 'cra'] = c.slice(-3); return 'OK'; }
     if (c === 'ATDP') return 'AUTO, ISO 15765-4 (CAN 11/500)';
     if (c === 'ATRV') return (13.9 + 0.12 * Math.sin(s / 7) + 0.05 * Math.sin(s * 1.7)).toFixed(1) + 'V';
     if (c.startsWith('AT')) return 'OK';
-    if (c === '3E00') return '7E8 02 7E 00';
+    if (/^(3E|22|19)/.test(c)) {
+      const ids = MODULES.filter(m => (!this.sh || m[0] === this.sh) && (!this.cra || m[1] === this.cra)).map(m => m[1]);
+      if (!ids.length) return 'NO DATA';
+      if (c === '3E00') return ids.map(id => id + ' 02 7E 00').join('\r');
+      const text = t => [...t].map(x => x.charCodeAt(0));
+      const data = c === '1902FF' ? [0x59, 2, 0xFF, 0x01, 0x43, 0x16, ids[0] === '7B9' ? 0x08 : 0x00] : [0x62, 0xF1, parseInt(c.slice(4), 16), ...text('SIMULATED ' + ids[0])];
+      if (data.length < 8) return ids[0] + ' ' + h(data.length) + ' ' + data.map(h).join(' ');
+      const lines = [ids[0] + ' 10 ' + h(data.length) + ' ' + data.slice(0, 6).map(h).join(' ')];
+      for (let i = 6, n = 1; i < data.length; i += 7, n++) lines.push(ids[0] + ' ' + h(0x20 + n % 16) + ' ' + data.slice(i, i + 7).concat(Array(7).fill(0x55)).slice(0, 7).map(h).join(' '));
+      return lines.join('\r');
+    }
     if (c === '03') return '7E8 03 7F 03 11';
     const pedal = Math.max(0, 90 * Math.sin(s / 5));
     const v = { '00': '00 00 00 00', '20': '80 03 80 01', '40': '44 C0 00 20', '21': w(0), '2F': h(184 - s / 60), '30': h(12), '31': w(431), '42': w(13850 + 90 * Math.sin(s / 7)), '46': h(70), '49': h(pedal), '4A': h(pedal), '5B': h(184 - s / 60) }[c.slice(2)];
@@ -287,12 +385,12 @@ const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const svg = (tag, attrs) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
 const KEEP_MS = 60 * 60 * 1000;
-let session = null, metrics = new Map(), info = null, simulated = false, hoverT = null;
+let session = null, metrics = new Map(), info = null, simulated = false, hoverT = null, modules = null, moduleError = '', tested = new Map();
 
 class SerialTransport {
   constructor(port) { this.port = port; this.onData = () => {}; this.onLost = () => {}; }
-  async open() {
-    await this.port.open({ baudRate: 38400 });
+  async open(baudRate) {
+    await this.port.open({ baudRate });
     this.writer = this.port.writable.getWriter(); this.reader = this.port.readable.getReader();
     this.loop = (async () => {
       const dec = new TextDecoder();
@@ -311,7 +409,7 @@ class SerialTransport {
 }
 
 function newMetric(key, name, unit, digits) { return { key, name, unit, digits, raw: '', now: null, min: null, max: null, live: false, points: [] }; }
-function resetData() { metrics = new Map([['V12', Object.assign(newMetric('V12', '12 V system', 'V', 1), { live: true })]]); info = null; hoverT = null; $('metric').replaceChildren(); }
+function resetData() { metrics = new Map([['V12', Object.assign(newMetric('V12', '12 V system', 'V', 1), { live: true })]]); info = null; hoverT = null; modules = null; moduleError = ''; tested = new Map(); $('metric').replaceChildren(); }
 const show = (m, v) => v === null || v === undefined ? '–' : v.toFixed(m.digits) + (m.unit ? ' ' + m.unit : '');
 
 function record(m, value, raw) {
@@ -320,7 +418,7 @@ function record(m, value, raw) {
   if (!m.live) return;
   m.now = value;
   if (value !== null) { m.min = m.min === null ? value : Math.min(m.min, value); m.max = m.max === null ? value : Math.max(m.max, value); }
-  m.points.push([t, value]);
+  m.points.push([t, value, $('state').value]);
   while (m.points.length && m.points[0][0] < t - KEEP_MS) m.points.shift();
 }
 
@@ -340,6 +438,13 @@ async function start(makeTransport, isDemo) {
     let misses = 0, turn = 0;
     while (!s.stop) {
       const began = Date.now();
+      if (s.readModules) {
+        s.readModules = false; moduleError = '';
+        try { modules = await readModules(elm, t => { $('status').textContent = t + '…'; }); }
+        catch (e) { if (s.stop || s.lost) throw e; moduleError = e.message; }
+        await restart(elm);
+        $('status').textContent = isDemo ? 'Showing simulated data' : 'Connected, updating live';
+      }
       // Live readings every pass; zero-only ones three at a time, so they don't slow the rest down.
       const idle = [...metrics.values()].filter(m => !m.live), first = turn === 0;
       const due = first ? idle : idle.filter((_, i) => i % Math.ceil(idle.length / 3) === turn % Math.ceil(idle.length / 3));
@@ -356,6 +461,7 @@ async function start(makeTransport, isDemo) {
           misses = 0;
         } catch (e) { if (s.lost || ++misses >= 3) throw e; }
       }
+      if (!first || !idle.length) { const k = $('state').value || 'Not noted'; tested.set(k, tested.get(k) || [...metrics.values()].some(m => m.key !== 'V12' && m.live)); }
       render();
       await new Promise(r => setTimeout(r, Math.max(50, 1000 - (Date.now() - began))));
     }
@@ -371,7 +477,7 @@ async function start(makeTransport, isDemo) {
     }
   } finally {
     if (s.transport) await s.transport.close();
-    session = null;
+    session = null; renderModules();
     $('connect').textContent = 'Connect to adapter'; $('connect').className = 'primary'; $('connect').disabled = $('demo').disabled = false;
   }
 }
@@ -379,11 +485,47 @@ async function start(makeTransport, isDemo) {
 $('connect').onclick = () => {
   if (session) { session.stop = true; $('connect').disabled = true; if (session.elm) session.elm.fail(new Error('Stopped')); return; }
   if (!('serial' in navigator)) { $('error').textContent = "This browser can't reach serial adapters. Open this page in Chrome or Edge on a computer."; $('error').hidden = false; return; }
-  start(async () => { const t = new SerialTransport(await navigator.serial.requestPort()); await t.open(); return t; }, false);
+  start(async () => {
+    const port = await navigator.serial.requestPort();
+    // Bluetooth adapters ignore the speed. Cheap USB ones use 38400, OBDLink USB uses 115200.
+    for (const baud of [38400, 115200]) {
+      const t = new SerialTransport(port); await t.open(baud);
+      try { if (/ELM|STN|OBD/i.test(await new Elm(t).send('ATI', 4000))) return t; } catch {}
+      await t.close();
+    }
+    throw new Error("Nothing on that port answered like an OBD adapter. If several ports are listed, try another one.");
+  }, false);
 };
+$('readModules').onclick = () => { if (session) { session.readModules = true; $('readModules').disabled = true; } };
+$('state').onchange = () => render();
 $('demo').onclick = () => start(async () => new DemoTransport(), true);
 
-function render() { renderTiles(); renderRows(); renderFacts(); renderChart(); }
+function render() { renderTiles(); renderVerdict(); renderRows(); renderFacts(); renderModules(); renderChart(); }
+
+function renderVerdict() {
+  const v = metrics.get('V12').now, m42 = metrics.get('42'), live = [...metrics.values()].filter(m => m.key !== 'V12' && m.live).length;
+  $('verdict').hidden = !info || v === null;
+  if ($('verdict').hidden) return;
+  const [title, text] = verdict(v, live, m42 && m42.now, !!(m42 && m42.raw));
+  $('verdictTitle').textContent = title; $('verdictText').textContent = text;
+  const done = [...tested].map(([k, real]) => k + (real ? ' (real data)' : ' (all zero)'));
+  $('verdictStates').textContent = (done.length ? 'Checked so far: ' + done.join(', ') + '. ' : '') + (live ? '' : 'To be sure, check it with the car READY and again while charging. Set "The car is" each time.');
+}
+
+function renderModules() {
+  const driving = $('state').value.startsWith('Driving'), can = info && info.addressing === 'yes';
+  $('readModules').disabled = !session || !can || driving || !!session.readModules;
+  $('moduleNote').textContent = moduleError || (!info ? "Connect first. This asks each module for its name, part number, supplier, software version and fault codes, one at a time."
+    : !can ? "This adapter can't address one module at a time, so replies would be mixed up. A proper adapter such as an OBDLink MX+ or EX unlocks this."
+    : driving ? 'Only available while parked.' : 'Reads only, and only while parked. Never asks for the VIN or serial number. The module addresses are likely but not confirmed yet.');
+  $('moduleTable').hidden = !modules;
+  $('moduleRows').replaceChildren(...(modules || []).map(m => {
+    const tr = el('tr'), d = el('td'); tr.append(el('td', '', m.id));
+    if (!m.details.length) d.textContent = m.answers ? 'Answers, but gave no details' : 'No answer at this address';
+    for (const [k, v] of m.details) d.append(el('div', '', k + ': ' + v));
+    tr.append(d, el('td', '', m.faults)); return tr;
+  }));
+}
 
 function renderTiles() {
   const tiles = [['V12', '12 V system'], ['5B', 'Battery remaining'], ['46', 'Outside temperature'], ['49', 'Accelerator pedal']];
@@ -462,8 +604,8 @@ addEventListener('resize', renderChart);
 
 function csv() {
   const q = s => '"' + String(s).replace(/"/g, '""') + '"', lines = [];
-  for (const m of metrics.values()) for (const [t, v] of m.points) if (v !== null) lines.push([t, [new Date(t).toISOString(), q(m.name), +v.toFixed(3), q(m.unit), simulated ? 'simulated' : 'car'].join(',')]);
-  return 'time_utc,reading,value,unit,source\r\n' + lines.sort((a, b) => a[0] - b[0]).map(l => l[1]).join('\r\n') + '\r\n';
+  for (const m of metrics.values()) for (const [t, v, st] of m.points) if (v !== null) lines.push([t, [new Date(t).toISOString(), q(m.name), +v.toFixed(3), q(m.unit), simulated ? 'simulated' : 'car', q(st || 'Not noted')].join(',')]);
+  return 'time_utc,reading,value,unit,source,car_state\r\n' + lines.sort((a, b) => a[0] - b[0]).map(l => l[1]).join('\r\n') + '\r\n';
 }
 $('save').onclick = () => {
   const a = el('a'); a.href = URL.createObjectURL(new Blob([csv()], { type: 'text/csv' }));

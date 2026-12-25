@@ -15,7 +15,9 @@ Measured on one E7 on 2026-12-25 with a cheap Bluetooth ELM327 clone (reports v1
 - **Protocol:** ISO 15765-4 CAN, 11-bit, 500 kbit/s. *(measured)*
 - **Standard OBD-II (mode 01):** one module answers, from `7E8`. It lists 17 PIDs (21, 2F, 30, 31, 41, 42, 46, 49, 4A, 4D, 4E, 5B, 67, 7F, 9A, A4, AA), but every one returned **raw zero**. It also answers 01, 04, 05, 0C (motor speed) and 0D (vehicle speed) without listing them, also zero while parked. PID 42 (module voltage) read 0 V while the adapter measured 13.5 V, so treat these as placeholders until they are seen to change.
 - **Standard fault codes (modes 03, 07, 0A):** rejected as "service not supported". A generic code reader will not read this car's faults.
-- **UDS:** supported. Modules answer TesterPresent (`3E 00`) from `77A`, `7B9` and `7E8`. Which module is which, and their request IDs, are **unverified**.
+- **UDS:** supported. Modules answer TesterPresent (`3E 00`) from `77A`, `7B9` and `7E8`. Which module is which, and their request IDs, are **unverified**. If the common "response = request + 8" rule holds, the request IDs are `772`, `7B1` and `7E0`.
+
+**Why everything reads zero:** most likely the `7E8` module only carries a placeholder OBD-II service. PID 42 reading 0 V while pin 16 measured 13.5 V is the strongest sign. The real data is probably in manufacturer UDS identifiers (`0x22`) and on internal CAN. Evidence, similar cars and a step-by-step test plan are in [obd2-zeros-research.md](obd2-zeros-research.md).
 
 The [live dashboard](../dashboard/index.html) reads all of this from a browser. The [drive recorder](../recorder/record-drive.ps1) logs it to a file, to see whether anything changes on the road.
 
