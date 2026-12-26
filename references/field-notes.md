@@ -6,6 +6,17 @@ Keep entries anonymous: no registration plates, VINs, locations or personal cost
 
 ---
 
+### 2026-12-26 · Home charging profile: flat power, very short taper
+
+Two months of home charging (19 sessions, Oct–Dec 2026) logged by the smart breaker's energy counter (DP 1, 0.01 kWh), one reading a minute, power taken from the counter's rise:
+
+- **The car draws a flat 3.5–3.65 kW at the wall** (mean ≈ 3.57 kW) from the first minute almost to the last, whatever the starting charge. That is the 3.3 kW on-board charger at its limit plus its losses.
+- **The taper is only 2–4 minutes** and carries ≈ 0.1 kWh: full power, then two or three minutes at roughly half and a quarter, then zero. There is no long slow-down phase as the pack fills, unlike larger EVs. The battery takes full power until roughly 99.5 % and then stops.
+- So **charge time is almost exactly linear in energy:** about 17 minutes per wall kWh. The largest session (16.5 kWh at the wall, about 4 h 37 min) roughly matches the manual's "≈ 6 h full charge" scaled from 0 %.
+- A natural finish can be told from a manual stop by those last few minutes: a taper of two minutes or more means the car ended the charge; a step from full power to zero means the plug or breaker was switched off.
+- The breaker's pushed power reading (DP 6) goes stale: it kept showing ≈ 3.6 kW for minutes after charging had stopped. Use the energy counter for power.
+- Usable capacity is still unknown (the manual gives only the 18.72 kWh pack). Reading the dashboard % at the start of a few full charges will pin down wall kWh per 1 %.
+
 ### 2026-12-25 · First OBD2 connection
 
 Bluetooth ELM327 clone (sold as "V2.1", reports v1.5), read-only requests from a PC:
@@ -33,7 +44,7 @@ The registered colour name for White is **"Baoguang White"**.
 ### Wanted: help fill these in
 
 - Real energy use in kWh/100 km in city traffic, with A/C on and off (from the wall meter and the odometer)
-- Actual time from 20 % to 100 % on a 16 A home socket
+- Actual time from 20 % to 100 % on a 16 A home socket (≈ 17 min per wall kWh, see 2026-12-26; the % → kWh link still needs dashboard readings)
 - Real range at 100 % in mixed Sri Lankan city driving
 - How much SoC regen returns going down a long hill
 - More OBD2 results: see [obd2-and-diagnostics.md](obd2-and-diagnostics.md) › *Assumptions to test first*

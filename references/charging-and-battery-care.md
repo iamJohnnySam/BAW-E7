@@ -7,6 +7,8 @@
 - **20–80 %** — Daily sweet spot
 - **100 % every 2 weeks** — Calibrate
 
+**Measured at home (owner field notes, 2026-12-26):** the car draws a flat ≈ 3.6 kW at the wall until about 99.5 %, then tapers to zero in 2–4 minutes. Charge time is close to linear: ≈ 17 minutes per wall kWh. See [field-notes.md](field-notes.md).
+
 ### Charging from a home socket (portable charger)
 
 1. Park, switch off, apply the parking brake.
