@@ -14,7 +14,7 @@ Two months of home charging (19 sessions, Oct–Dec 2026) logged by the smart br
 - **The taper is only 2–4 minutes** and carries ≈ 0.1 kWh: full power, then two or three minutes at roughly half and a quarter, then zero. There is no long slow-down phase as the pack fills, unlike larger EVs. The battery takes full power until roughly 99.5 % and then stops.
 - So **charge time is almost exactly linear in energy:** about 17 minutes per wall kWh. The largest session (16.5 kWh at the wall, about 4 h 37 min) roughly matches the manual's "≈ 6 h full charge" scaled from 0 %.
 - A natural finish can be told from a manual stop by those last few minutes: a taper of two minutes or more means the car ended the charge; a step from full power to zero means the plug or breaker was switched off.
-- The breaker's pushed power reading (DP 6) goes stale: it kept showing ≈ 3.6 kW for minutes after charging had stopped. Use the energy counter for power.
+- Read every 10 s through one held connection, the breaker turned out to refresh its energy counter only every ~60–80 s (in ~0.07 kWh chunks at 3.6 kW), and to push its power reading (DP 6) as soon as power changes (3,593 W → 143 W → 0 W within a minute at one stop). So: energy from the counter, instantaneous power from DP 6 — but only while a connection is held, because a short poll catches DP 6 now and then and it then looks stale (≈ 3.6 kW for minutes after charging stopped).
 - Usable capacity is still unknown (the manual gives only the 18.72 kWh pack). Reading the dashboard % at the start of a few full charges will pin down wall kWh per 1 %.
 
 ### 2026-12-25 · First OBD2 connection
