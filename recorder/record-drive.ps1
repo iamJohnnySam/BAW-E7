@@ -42,7 +42,10 @@ function Connect-Car {
   $script:serial.Open()
   [void](Send-Elm 'ATZ' 6000)
   foreach ($c in 'ATE0', 'ATL0', 'ATS1', 'ATH1', 'ATSP0') { [void](Send-Elm $c) }
-  Send-Elm '0100' 15000
+  # The adapter answers even when the car is off, so only a real reply from the car counts as connected.
+  $reply = Send-Elm '0100' 15000
+  if ($null -eq (Get-Data $reply '00')) { throw 'The adapter works, but the car is not answering. Is it switched on?' }
+  $reply
 }
 
 function Close-Car { if ($script:serial) { try { $script:serial.Close() } catch {}; $script:serial = $null } }
@@ -173,7 +176,7 @@ try {
       if ($failures -ge 2 -or -not $connected) {
         if ($connected) { $script:drops++ }
         $connected = $false; Close-Car
-        Write-Host "`nNo connection on $Port. Trying again..." -ForegroundColor Yellow
+        Write-Host "`nNOT RECORDING: $($_.Exception.Message) Trying again..." -ForegroundColor Yellow
         Start-Sleep -Seconds 3
       }
     }

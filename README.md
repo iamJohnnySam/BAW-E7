@@ -58,7 +58,7 @@ No car nearby? *Try with simulated data* shows how it works. *Save CSV* exports 
 
 Set **The car is** to match what the car is doing, because the readings may depend on it. The page says whether the readings look real or like placeholders. With an adapter that can address one module at a time (such as an OBDLink MX+ or EX), *Read modules* asks each module for its name, part number, software version and fault codes. That part has only been tested with simulated replies.
 
-**What to expect:** on the one E7 tested so far, only the 12 V voltage is a real value. The car lists 17 standard readings but sent zero for all of them, and pack voltage, cells and temperatures aren't readable yet. The page picks up any reading that starts sending real values. It only reads: it can't clear faults or change settings, and it never asks for the VIN.
+**What to expect:** on the one E7 tested so far, only the 12 V voltage is a real value. The car lists 17 standard readings but sent zero for all of them, even during a 48-minute drive, and pack voltage, cells and temperatures aren't readable yet. The page picks up any reading that starts sending real values. It only reads: it can't clear faults or change settings, and it never asks for the VIN.
 
 If your car or adapter shows more, please open an issue. Say which readings appeared and whether the car was READY, charging or off.
 

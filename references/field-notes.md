@@ -6,6 +6,16 @@ Keep entries anonymous: no registration plates, VINs, locations or personal cost
 
 ---
 
+### 2026-12-26 · Drive test: the standard OBD2 readings stay at zero
+
+A 48-minute recording with `recorder/record-drive.ps1` and the same ELM327 clone, on a real drive:
+
+- **Nothing changed.** All 17 listed mode 01 readings, plus 01, 04, 05, 0C, 0D and 1C, returned zero every time: about 625 samples each. That includes vehicle speed (0D) and motor speed (0C).
+- No connection errors, and 46 two-second listens (`ATMA`) heard no broadcast traffic.
+- Adapter voltage held at 13.3–13.5 V throughout.
+- The recording was mislabelled "on, not READY". The driver confirmed the car was being driven, and was still on the road when the recording ended.
+- A second attempt gave no car data: the recorder connected before the car was on and never asked again. That is fixed. It did show the 12 V side: 12.1–12.5 V before the car was on, 13.4–13.5 V after.
+
 ### 2026-12-26 · Home charging profile: flat power, very short taper
 
 Two months of home charging (19 sessions, Oct–Dec 2026) logged by the smart breaker's energy counter (DP 1, 0.01 kWh), one reading a minute, power taken from the counter's rise:

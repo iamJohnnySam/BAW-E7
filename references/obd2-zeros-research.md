@@ -59,6 +59,8 @@ Read-only throughout. Car parked with the handbrake on, plug in and unplug only 
 
 #### Test 1: rule out the power state (free, uses the current recorder)
 
+**Result, 2026-12-26:** done for driving. Everything stayed at zero for 48 minutes, including speed, motor speed and PID 42. Mode 01 is a placeholder, so go on to Test 3. Charging hasn't been tried.
+
 Run `recorder/record-drive.ps1` in three states (it asks which one and saves it): (a) ON but not READY, (b) READY and parked, (c) charging. Then do a short drive. If PID 42 ever shows about 12–14 V, or 0D/0C move while driving, the service is real and only gated by the power state. If everything stays zero, treat it as a placeholder and stop spending time on mode 01.
 
 #### Test 2: look at the OBD socket (free)
