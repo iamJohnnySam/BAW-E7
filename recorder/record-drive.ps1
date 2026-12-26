@@ -4,12 +4,13 @@
 param(
   [string]$Port,                 # e.g. COM6. Found automatically for a paired adapter named OBDII or similar.
   [double]$Minutes = 0,          # Stop by itself after this long. 0 = until Q is pressed.
-  [string]$Folder = (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'BAW-E7-drives'),
+  [string]$Folder,               # Where to save. Default: a 'recordings' folder inside this one.
   [int]$Baud = 38400,            # Bluetooth ignores this. Use 115200 for an OBDLink USB adapter.
   [ValidateRange(0, 4)][int]$State = 0,   # 1 on but not READY, 2 READY and parked, 3 driving, 4 charging
   [switch]$NoPrompt
 )
 $ErrorActionPreference = 'Stop'
+if (-not $Folder) { $Folder = Join-Path $PSScriptRoot 'recordings' }
 $ic = [Globalization.CultureInfo]::InvariantCulture
 $stateNames = 'not noted', 'on, not READY', 'READY, parked', 'driving', 'charging'
 

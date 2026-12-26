@@ -65,7 +65,7 @@ If your car or adapter shows more, please open an issue. Say which readings appe
 
 ## Drive recorder
 
-To see what changes on the road, copy the [`recorder`](recorder) folder to a Windows laptop and run `Start recording.cmd` while parked. It finds the paired adapter, saves every reply with a timestamp to `Documents\BAW-E7-drives`, and reconnects if Bluetooth drops. It asks what the car is doing (on, READY, driving or charging) and saves that with every row. Press Q when parked again and it writes a summary with a verdict on whether the readings are real.
+To see what changes on the road, copy the [`recorder`](recorder) folder to a Windows laptop and run `Start recording.cmd` while parked. It finds the paired adapter, saves every reply with a timestamp to a `recordings` folder next to it, and reconnects if Bluetooth drops. It asks what the car is doing (on, READY, driving or charging) and saves that with every row. Press Q when parked again and it writes a summary with a verdict on whether the readings are real.
 
 Only one program can use the adapter, so close the dashboard first. Keep the laptop lid open and secured, and don't touch it while driving.
 
