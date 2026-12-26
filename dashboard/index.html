@@ -279,6 +279,7 @@ async function identify(elm, onStep = () => {}) {
   info.adapter = (z.match(/ELM327[^\r\n]*/i) || [z.split(/[\r\n]+/).pop() || 'Unknown'])[0].trim();
   for (const c of SETUP) await elm.send(c);
   onStep('Looking for the car');
+  if (/LISTEN ONLY/.test(await elm.send('0100', 15000))) throw new Error('The reader is in listen-only mode. Fit its jumper (GPIO23 to GND) to let it send read requests.');
   let base = 0, r = await elm.pid('00', 15000);
   if (!r) throw new Error('The adapter works, but the car did not answer. Check that the car is switched on.');
   info.protocol = (await elm.send('ATDP')).replace(/^AUTO,\s*/i, '');
@@ -519,7 +520,8 @@ $('connect').onclick = () => {
     // Bluetooth adapters ignore the speed. Cheap USB ones use 38400, OBDLink USB uses 115200.
     for (const baud of [38400, 115200]) {
       const t = new SerialTransport(port); await t.open(baud);
-      try { if (/ELM|STN|OBD/i.test(await new Elm(t).send('ATI', 4000))) return t; } catch {}
+      // Opening the port restarts an ESP32 reader, so give it a second chance to answer.
+      for (let i = 0; i < 2; i++) { try { if (/ELM|STN|OBD/i.test(await new Elm(t).send('ATI', 2500))) return t; } catch {} }
       await t.close();
     }
     throw new Error("Nothing on that port answered like an OBD adapter. If several ports are listed, try another one.");
@@ -565,7 +567,8 @@ function renderTiles() {
     if (has) v.append(el('span', 'unit', m.unit));
     c.append(v);
     let st = ['', '', 'Waiting for a connection'];
-    if (info) st = has ? (key === 'V12' ? twelveVolt(m.now) : ['', '', simulated ? 'Simulated' : 'Live from the car']) : m ? ['', '', 'The car only sends zero'] : ['', '', 'Not offered by the car'];
+    if (info && key === 'V12' && !has) st = ['', '', "This adapter can't measure it"];
+    else if (info) st = has ? (key === 'V12' ? twelveVolt(m.now) : ['', '', simulated ? 'Simulated' : 'Live from the car']) : m ? ['', '', 'The car only sends zero'] : ['', '', 'Not offered by the car'];
     const s = el('p', 'state'); if (st[1]) s.append(el('span', 'icon ' + st[0], st[1])); s.append(el('span', '', st[2]));
     c.append(s); return c;
   }));
@@ -576,7 +579,7 @@ function renderRows() {
     const tr = el('tr'); tr.append(el('td', '', m.name));
     for (const v of [m.now, m.min, m.max]) tr.append(el('td', 'num', show(m, v)));
     const raw = el('td'); raw.append(el('code', '', m.raw || '–')); tr.append(raw);
-    tr.append(el('td', 'muted', m.key === 'V12' ? 'Measured by the adapter' : !info ? '–' : !m.raw ? 'No answer' : !m.live ? 'Only zeros, likely a placeholder' : PIDS[m.key] ? 'Live' : 'Live, not decoded'));
+    tr.append(el('td', 'muted', m.key === 'V12' ? (info && m.now === null ? "This adapter can't measure it" : 'Measured by the adapter') : !info ? '–' : !m.raw ? 'No answer' : !m.live ? 'Only zeros, likely a placeholder' : PIDS[m.key] ? 'Live' : 'Live, not decoded'));
     return tr;
   }));
 }
