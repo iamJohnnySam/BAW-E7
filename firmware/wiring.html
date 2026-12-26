@@ -22,7 +22,9 @@ body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.55 sy
 main { max-width: 980px; margin: 0 auto; padding: 28px 20px 48px; }
 h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; }
 h2 { font-size: 20px; margin: 0 0 8px; }
+h3 { font-size: 17px; margin: 20px 0 4px; }
 p { margin: 0 0 12px; }
+.sw { display: inline-block; width: 26px; height: 14px; border: 1px solid var(--ink-2); border-radius: 3px; margin-right: 10px; vertical-align: -1px; }
 section { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-top: 20px; }
 .muted { color: var(--ink-2); }
 .danger { border: 2px solid var(--danger); background: var(--danger-bg); }
@@ -111,9 +113,13 @@ svg text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
   <ol style="margin-top:16px">
     <li>Set a multimeter to continuity (the beep setting).</li>
     <li>Touch one probe to a metal pin on the plug and the other to each wire end until it beeps. Label that wire with the pin number.</li>
-    <li>Do this for <strong>16, 5, 6 and 14</strong>. The seller lists 16 as red, 5 as light blue, 6 as green and 14 as green and white, but trust the beep, not the colour.</li>
+    <li>Do this for <strong>16, 5, 6 and 14</strong>. The colours below tell you where to start, but trust the beep.</li>
     <li><strong>Cover the end of wire 16</strong>, then cover each of the other 12 unused wires <strong>separately</strong>, with tape or heat-shrink. No bare ends should be able to touch.</li>
   </ol>
+  <h3>Wire colours, according to the seller</h3>
+  <div class="two" style="align-items:start"><table><thead><tr><th>Pin</th><th>Colour</th><th>Use</th></tr></thead><tbody><tr><td><strong>1</strong></td><td><span class="sw" style="background:#8b5a2b"></span>Brown</td><td>Cover it</td></tr><tr><td><strong>2</strong></td><td><span class="sw" style="background:repeating-linear-gradient(135deg,#8b5a2b 0 6px,#fff 6px 10px)"></span>Brown / white</td><td>Cover it</td></tr><tr><td><strong>3</strong></td><td><span class="sw" style="background:#7a3fc4"></span>Purple</td><td>Cover it</td></tr><tr><td><strong>4</strong></td><td><span class="sw" style="background:#f08020"></span>Orange</td><td>Cover it</td></tr><tr><td><strong>5</strong></td><td><span class="sw" style="background:#7cc4ea"></span>Light blue</td><td><strong>Ground</strong></td></tr><tr><td><strong>6</strong></td><td><span class="sw" style="background:#2fa84a"></span>Green</td><td><strong>CAN high</strong></td></tr><tr><td><strong>7</strong></td><td><span class="sw" style="background:#111"></span>Black</td><td>Cover it</td></tr><tr><td><strong>8</strong></td><td><span class="sw" style="background:repeating-linear-gradient(135deg,#111 0 6px,#fff 6px 10px)"></span>Black / white</td><td>Cover it</td></tr></tbody></table><table><thead><tr><th>Pin</th><th>Colour</th><th>Use</th></tr></thead><tbody><tr><td><strong>9</strong></td><td><span class="sw" style="background:repeating-linear-gradient(135deg,#d22 0 6px,#fff 6px 10px)"></span>Red / white</td><td>Cover it</td></tr><tr><td><strong>10</strong></td><td><span class="sw" style="background:#fff"></span>White</td><td>Cover it</td></tr><tr><td><strong>11</strong></td><td><span class="sw" style="background:#f2d22e"></span>Yellow</td><td>Cover it</td></tr><tr><td><strong>12</strong></td><td><span class="sw" style="background:#f19ac0"></span>Pink</td><td>Cover it</td></tr><tr><td><strong>13</strong></td><td><span class="sw" style="background:#9a9a9a"></span>Grey</td><td>Cover it</td></tr><tr><td><strong>14</strong></td><td><span class="sw" style="background:repeating-linear-gradient(135deg,#2fa84a 0 6px,#fff 6px 10px)"></span>Green / white</td><td><strong>CAN low</strong></td></tr><tr><td><strong>15</strong></td><td><span class="sw" style="background:#2348d8"></span>Blue</td><td>Cover it</td></tr><tr><td><strong>16</strong></td><td><span class="sw" style="background:#d22"></span>Red</td><td><strong style="color:var(--danger)">12 V, never connect</strong></td></tr></tbody></table></div>
+  <p style="margin:16px 0 0"><strong>Easy to mix up:</strong> 6 is plain green and 14 is green with white. 5 is light blue and 15 is a darker blue. The black wire is pin 7, <strong>not</strong> ground.</p>
+  <p class="muted" style="margin:8px 0 0">The seller's own picture shows the plug with the wide side down, so it looks upside down next to the drawing above. The numbers agree.</p>
 </section>
 
 <section>
