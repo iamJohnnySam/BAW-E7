@@ -45,7 +45,7 @@ Update later with `git -C ~/.claude/skills/baw-e7 pull`.
 | `references/field-notes.md` | Real-world measurements and findings |
 | `dashboard/index.html` | Live dashboard for an ELM327 adapter |
 | `recorder/` | Drive recorder for Windows: logs every reading to a file |
-| `firmware/` | ESP32 CAN reader, in progress: wiring and untested code |
+| `firmware/` | ESP32 CAN reader, in progress: wiring and code, not tried on a car yet |
 
 ## Live dashboard
 

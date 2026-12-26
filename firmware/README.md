@@ -2,7 +2,7 @@
 
 An ESP32 that can listen to the car's CAN network and read one module at a time, which cheap ELM327 clones can't do reliably.
 
-> **Status: not built or tested yet.** The code has never been compiled or connected to a car. The rules for what it may send have been tested on a computer. Don't use it on a car until this note is gone.
+> **Status: runs on an ESP32, not tried on a car yet.** On 2026-12-26 it was built, loaded and tested over USB without the CAN module: it starts in listen-only mode and refuses every forbidden request tried. Listening to a real network, the jumper and sending requests are all untested.
 
 ## Parts
 
@@ -51,4 +51,6 @@ It can't measure the 12 V voltage.
 
 ## Building
 
-Open `can-reader/can-reader.ino` with the Arduino ESP32 core, version **3.x**, and choose *ESP32 Dev Module*.
+Open `can-reader/can-reader.ino` with the Arduino ESP32 core, version **3.x** (built with 3.3.13), and choose *ESP32 Dev Module*.
+
+If loading fails with "Failed to connect", the board doesn't enter programming mode by itself: hold **BOOT**, press and release **EN**, and keep holding BOOT for a few seconds. If it connects and then breaks off, use 115200 baud.

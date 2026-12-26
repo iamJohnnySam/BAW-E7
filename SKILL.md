@@ -43,7 +43,7 @@ Read only the file the question needs:
 | Why standard OBD2 readings are all zero, similar cars, adapters, UDS test plan | [references/obd2-zeros-research.md](references/obd2-zeros-research.md) |
 | Viewing live data from the car in a browser (ELM327, read only) | [dashboard/index.html](dashboard/index.html) |
 | Recording all readings during a drive (Windows, read only) | [recorder/record-drive.ps1](recorder/record-drive.ps1) |
-| Building an ESP32 CAN reader for the car (in progress, untested) | [firmware/README.md](firmware/README.md) |
+| Building an ESP32 CAN reader for the car (in progress, not tried on a car yet) | [firmware/README.md](firmware/README.md) |
 | Real-world measurements from owners (consumption, charge times, findings) | [references/field-notes.md](references/field-notes.md) |
 
 ## How to answer
