@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BAW E7 CAN reader wiring guide</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #fff; --ink: #191919; --ink-2: #5f5f5f; --line: #d5d5d5; --danger: #c42b2c; --danger-bg: #fdeeee;
+  --w33: #d9480f; --wgnd: #343a40; --wtx: #7048b6; --wrx: #1971c2; --wh: #23803a; --wl: #8a6d00;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #a5a5a5; --line: #3a3a3a; --danger: #ff7b7b; --danger-bg: #2c1616;
+    --w33: #ff8a4c; --wgnd: #c9cfd4; --wtx: #b197fc; --wrx: #5fb0f5; --wh: #55c26d; --wl: #e0b93a;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 980px; margin: 0 auto; padding: 28px 20px 48px; }
+h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; }
+h2 { font-size: 20px; margin: 0 0 8px; }
+p { margin: 0 0 12px; }
+section { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-top: 20px; }
+.muted { color: var(--ink-2); }
+.danger { border: 2px solid var(--danger); background: var(--danger-bg); }
+.danger h2 { color: var(--danger); }
+ul, ol { margin: 0; padding-left: 22px; } li { margin: 6px 0; }
+.check { list-style: none; padding: 0; } .check label { display: flex; gap: 10px; align-items: flex-start; } .check input { width: 20px; height: 20px; margin: 3px 0 0; flex: none; }
+.scroll { overflow-x: auto; }
+svg { display: block; width: 100%; height: auto; }
+.big { min-width: 760px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: center; }
+figure { margin: 0; } figcaption { font-size: 14px; color: var(--ink-2); margin-top: 8px; }
+table { width: 100%; border-collapse: collapse; } th, td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; } th { font-size: 14px; color: var(--ink-2); font-weight: 500; }
+code { font: 15px ui-monospace, Consolas, monospace; }
+svg text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+.t { fill: var(--ink); } .t2 { fill: var(--ink-2); } .td { fill: var(--danger); } .w { fill: #fff; } .k { fill: #111; }
+.wire { fill: none; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.box { fill: var(--surface); stroke: var(--ink-2); stroke-width: 2; }
+@media (max-width: 700px) { .two { grid-template-columns: 1fr; } }
+@media print { body { background: #fff; } section { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Wiring the BAW E7 CAN reader</h1>
+<p class="muted">How to connect the ESP32, the SN65HVD230 CAN module and the OBD2 plug. Do all of this on the bench, with nothing plugged into the car or the laptop.</p>
+
+<section class="danger">
+  <h2>Pin 16 is always live</h2>
+  <p style="margin:0">Pin 16 of the car's socket carries 12 V even when the car is off. Never connect that wire to anything. Cover its bare end first, before any other work.</p>
+</section>
+
+<section>
+  <h2>1. Prepare the CAN module</h2>
+  <div class="two">
+    <figure>
+      <svg viewBox="0 0 400 330" role="img" aria-label="CAN module with the resistor marked 121, beside CANH and CANL, crossed out for removal">
+        <rect x="40" y="15" width="300" height="300" rx="8" fill="#1f6d9c"/>
+        <circle cx="295" cy="62" r="26" fill="var(--surface)" stroke="#dfe6ea" stroke-width="5"/><circle cx="295" cy="268" r="26" fill="var(--surface)" stroke="#dfe6ea" stroke-width="5"/>
+        <g fill="#e9edf0"><circle cx="66" cy="45" r="10"/><circle cx="66" cy="93" r="10"/><circle cx="66" cy="141" r="10"/><circle cx="66" cy="189" r="10"/><circle cx="66" cy="237" r="10"/><circle cx="66" cy="285" r="10"/></g>
+        <g class="w" font-size="19" font-weight="600"><text x="86" y="52">3V3</text><text x="86" y="100">GND</text><text x="86" y="148">CTX</text><text x="86" y="196">CRX</text><text x="86" y="244">CANH</text><text x="86" y="292">CANL</text></g>
+        <g fill="#cfd5d9"><rect x="196" y="122" width="116" height="8"/><rect x="196" y="144" width="116" height="8"/><rect x="196" y="166" width="116" height="8"/><rect x="196" y="188" width="116" height="8"/></g>
+        <rect x="210" y="112" width="88" height="94" rx="4" fill="#17191b"/><text x="254" y="165" text-anchor="middle" font-size="17" class="w">VP230</text>
+        <rect x="186" y="50" width="24" height="46" rx="2" fill="#17191b" stroke="#cfd5d9" stroke-width="3"/><text x="198" y="78" text-anchor="middle" font-size="12" class="w">103</text>
+        <rect x="186" y="232" width="24" height="46" rx="2" fill="#17191b" stroke="#cfd5d9" stroke-width="3"/><text x="198" y="260" text-anchor="middle" font-size="12" class="w">121</text>
+        <circle cx="198" cy="255" r="35" fill="none" stroke="#ff5b5b" stroke-width="5"/><text x="198" y="309" text-anchor="middle" font-size="16" font-weight="700" class="w">REMOVE</text>
+      </svg>
+      <figcaption>Remove the part marked <strong>121</strong>, circled in red. Leave the one marked 103.</figcaption>
+    </figure>
+    <ol>
+      <li><strong>Remove the resistor marked 121</strong>, next to CANH and CANL. Heat both ends with a soldering iron and slide it off. The car's network should already have its own.</li>
+      <li><strong>Solder on the six-pin strip</strong>, so the wires can't work loose.</li>
+      <li>Check that no solder joins two neighbouring pins.</li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <h2>2. Find the right wires on the OBD2 plug</h2>
+  <p>You need only three of the 16 wires: <strong>5, 6 and 14</strong>. The numbers run in opposite directions on the plug and on the car's socket.</p>
+  <div class="two">
+    <figure>
+      <svg viewBox="0 0 420 190" role="img" aria-label="Your plug with its pins facing you: top row 8 to 1, bottom row 16 to 9, left to right">
+        <path class="box" d="M14 14 H406 L376 176 H44 Z"/>
+        <g font-size="17" font-weight="600" text-anchor="middle">
+          <g fill="none" stroke="var(--ink-2)" stroke-width="2"><rect x="47" y="38" width="32" height="42" rx="4"/><rect x="89" y="38" width="32" height="42" rx="4"/><rect x="215" y="38" width="32" height="42" rx="4"/><rect x="257" y="38" width="32" height="42" rx="4"/><rect x="299" y="38" width="32" height="42" rx="4"/><rect x="341" y="38" width="32" height="42" rx="4"/><rect x="89" y="108" width="32" height="42" rx="4"/><rect x="173" y="108" width="32" height="42" rx="4"/><rect x="215" y="108" width="32" height="42" rx="4"/><rect x="257" y="108" width="32" height="42" rx="4"/><rect x="299" y="108" width="32" height="42" rx="4"/><rect x="341" y="108" width="32" height="42" rx="4"/></g>
+          <rect x="131" y="38" width="32" height="42" rx="4" fill="#23803a"/><rect x="173" y="38" width="32" height="42" rx="4" fill="#343a40" stroke="#c9cfd4"/><rect x="131" y="108" width="32" height="42" rx="4" fill="#ffd84d"/><rect x="47" y="108" width="32" height="42" rx="4" fill="#c42b2c"/>
+          <g class="t2"><text x="63" y="65">8</text><text x="105" y="65">7</text><text x="231" y="65">4</text><text x="273" y="65">3</text><text x="315" y="65">2</text><text x="357" y="65">1</text><text x="105" y="135">15</text><text x="189" y="135">13</text><text x="231" y="135">12</text><text x="273" y="135">11</text><text x="315" y="135">10</text><text x="357" y="135">9</text></g>
+          <text class="w" x="147" y="65">6</text><text class="w" x="189" y="65">5</text><text class="k" x="147" y="135">14</text><text class="w" x="63" y="135">16</text>
+        </g>
+      </svg>
+      <figcaption><strong>Your plug, metal pins facing you</strong>, wide side up.</figcaption>
+    </figure>
+    <figure>
+      <svg viewBox="0 0 420 190" role="img" aria-label="The car's socket facing you: top row 1 to 8, bottom row 9 to 16, left to right">
+        <path class="box" d="M14 14 H406 L376 176 H44 Z"/>
+        <g font-size="17" font-weight="600" text-anchor="middle">
+          <g fill="none" stroke="var(--ink-2)" stroke-width="2"><rect x="47" y="38" width="32" height="42" rx="4"/><rect x="89" y="38" width="32" height="42" rx="4"/><rect x="131" y="38" width="32" height="42" rx="4"/><rect x="173" y="38" width="32" height="42" rx="4"/><rect x="299" y="38" width="32" height="42" rx="4"/><rect x="341" y="38" width="32" height="42" rx="4"/><rect x="47" y="108" width="32" height="42" rx="4"/><rect x="89" y="108" width="32" height="42" rx="4"/><rect x="131" y="108" width="32" height="42" rx="4"/><rect x="173" y="108" width="32" height="42" rx="4"/><rect x="215" y="108" width="32" height="42" rx="4"/><rect x="299" y="108" width="32" height="42" rx="4"/></g>
+          <rect x="215" y="38" width="32" height="42" rx="4" fill="#343a40" stroke="#c9cfd4"/><rect x="257" y="38" width="32" height="42" rx="4" fill="#23803a"/><rect x="257" y="108" width="32" height="42" rx="4" fill="#ffd84d"/><rect x="341" y="108" width="32" height="42" rx="4" fill="#c42b2c"/>
+          <g class="t2"><text x="63" y="65">1</text><text x="105" y="65">2</text><text x="147" y="65">3</text><text x="189" y="65">4</text><text x="315" y="65">7</text><text x="357" y="65">8</text><text x="63" y="135">9</text><text x="105" y="135">10</text><text x="147" y="135">11</text><text x="189" y="135">12</text><text x="231" y="135">13</text><text x="315" y="135">15</text></g>
+          <text class="w" x="231" y="65">5</text><text class="w" x="273" y="65">6</text><text class="k" x="273" y="135">14</text><text class="w" x="357" y="135">16</text>
+        </g>
+      </svg>
+      <figcaption><strong>The car's socket, facing you</strong>, wide side up.</figcaption>
+    </figure>
+  </div>
+  <ol style="margin-top:16px">
+    <li>Set a multimeter to continuity (the beep setting).</li>
+    <li>Touch one probe to a metal pin on the plug and the other to each wire end until it beeps. Label that wire with the pin number.</li>
+    <li>Do this for <strong>16, 5, 6 and 14</strong>. The seller lists 16 as red, 5 as light blue, 6 as green and 14 as green and white, but trust the beep, not the colour.</li>
+    <li><strong>Cover the end of wire 16</strong>, then cover each of the other 12 unused wires <strong>separately</strong>, with tape or heat-shrink. No bare ends should be able to touch.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>3. Connect the wires</h2>
+  <p>Follow the names printed on your boards, not the positions in this drawing. ESP32 boards arrange their pins differently, and GPIO21 may be printed as D21, IO21 or just 21.</p>
+  <div class="scroll">
+  <svg class="big" viewBox="0 0 1000 600" role="img" aria-label="Wiring diagram. The connections are listed in the table below.">
+    <rect x="30" y="90" width="200" height="370" rx="10" fill="#22272b" stroke="#8a949c" stroke-width="2"/>
+    <text x="112" y="70" text-anchor="middle" font-size="20" font-weight="700" class="t">ESP32</text>
+    <rect x="62" y="120" width="86" height="100" rx="4" fill="#aab2b8"/><text x="105" y="175" text-anchor="middle" font-size="15" class="k">ESP32</text>
+    <rect x="85" y="440" width="56" height="36" rx="4" fill="#c9cfd4"/><text x="113" y="463" text-anchor="middle" font-size="13" class="k">USB</text>
+    <path d="M113 476 V520" stroke="var(--ink-2)" stroke-width="6" fill="none"/><text x="113" y="545" text-anchor="middle" font-size="16" class="t">to the laptop</text>
+
+    <rect x="430" y="90" width="210" height="320" rx="10" fill="#1f6d9c"/>
+    <text x="535" y="70" text-anchor="middle" font-size="20" font-weight="700" class="t">CAN module</text>
+    <rect x="540" y="180" width="74" height="84" rx="4" fill="#17191b"/><text x="577" y="228" text-anchor="middle" font-size="15" class="w">VP230</text>
+
+    <rect x="740" y="405" width="230" height="180" rx="10" class="box"/>
+    <text x="855" y="390" text-anchor="middle" font-size="20" font-weight="700" class="t">OBD2 plug wires</text>
+
+    <path class="wire" stroke="var(--w33)" d="M230 140 H430"/>
+    <path class="wire" stroke="var(--wgnd)" d="M230 190 H430"/>
+    <path class="wire" stroke="var(--wtx)" d="M230 240 H430"/>
+    <path class="wire" stroke="var(--wrx)" d="M230 290 H430"/>
+    <path class="wire" stroke="var(--wl)" d="M430 380 H412 V440 H740"/>
+    <path class="wire" stroke="var(--wh)" d="M430 340 H390 V475 H740"/>
+    <path class="wire" stroke="var(--wgnd)" d="M230 410 H350 V510 H740"/>
+
+    <g fill="#e9edf0" stroke="#17191b" stroke-width="2"><circle cx="230" cy="140" r="8"/><circle cx="230" cy="190" r="8"/><circle cx="230" cy="240" r="8"/><circle cx="230" cy="290" r="8"/><circle cx="230" cy="350" r="8"/><circle cx="230" cy="410" r="8"/><circle cx="430" cy="140" r="8"/><circle cx="430" cy="190" r="8"/><circle cx="430" cy="240" r="8"/><circle cx="430" cy="290" r="8"/><circle cx="430" cy="340" r="8"/><circle cx="430" cy="380" r="8"/><circle cx="740" cy="440" r="8"/><circle cx="740" cy="475" r="8"/><circle cx="740" cy="510" r="8"/></g>
+    <g class="w" font-size="16" font-weight="600" text-anchor="end"><text x="215" y="146">3V3</text><text x="215" y="196">GND</text><text x="215" y="246">GPIO21</text><text x="215" y="296">GPIO22</text><text x="215" y="356">GPIO23</text><text x="215" y="416">GND</text></g>
+    <g class="w" font-size="16" font-weight="600"><text x="446" y="146">3V3</text><text x="446" y="196">GND</text><text x="446" y="246">CTX</text><text x="446" y="296">CRX</text><text x="446" y="346">CANH</text><text x="446" y="386">CANL</text></g>
+    <g class="t" font-size="16" font-weight="600"><text x="758" y="446">14 (CAN low)</text><text x="758" y="481">6 (CAN high)</text><text x="758" y="516">5 (ground)</text></g>
+    <g font-size="15" class="t" text-anchor="middle"><text x="330" y="130">power, 3.3 V</text><text x="330" y="180">ground</text><text x="330" y="230">transmit</text><text x="330" y="280">receive</text></g>
+    <text x="246" y="355" font-size="15" class="t">leave empty</text>
+    <text x="758" y="560" font-size="16" font-weight="700" class="td">16: 12 V, tape it off</text>
+    <path d="M700 555 H728" stroke="var(--danger)" stroke-width="5"/><path d="M722 545 L742 565 M742 545 L722 565" stroke="var(--danger)" stroke-width="5"/>
+  </svg>
+  </div>
+  <table style="margin-top:16px">
+    <thead><tr><th>From</th><th>To</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td>ESP32 <strong>3V3</strong></td><td>Module <strong>3V3</strong></td><td>Power. Never use 5V or VIN here</td></tr>
+      <tr><td>ESP32 <strong>GND</strong></td><td>Module <strong>GND</strong></td><td>Ground</td></tr>
+      <tr><td>ESP32 <strong>GPIO21</strong></td><td>Module <strong>CTX</strong></td><td>Transmit</td></tr>
+      <tr><td>ESP32 <strong>GPIO22</strong></td><td>Module <strong>CRX</strong></td><td>Receive</td></tr>
+      <tr><td>ESP32 <strong>GND</strong> (any GND pin)</td><td>OBD wire <strong>5</strong></td><td>Shared ground with the car</td></tr>
+      <tr><td>Module <strong>CANH</strong></td><td>OBD wire <strong>6</strong></td><td>CAN high</td></tr>
+      <tr><td>Module <strong>CANL</strong></td><td>OBD wire <strong>14</strong></td><td>CAN low</td></tr>
+      <tr><td>ESP32 <strong>GPIO23</strong></td><td>Nothing</td><td>Empty means listen only</td></tr>
+    </tbody>
+  </table>
+  <p class="muted" style="margin:12px 0 0">Twist wires 6 and 14 around each other and keep them short. If your ESP32 has only one free GND pin, join the two ground wires there.</p>
+</section>
+
+<section>
+  <h2>4. Check it before it goes near the car</h2>
+  <p>With nothing plugged in anywhere, use the multimeter's beep setting:</p>
+  <ul class="check">
+    <li><label><input type="checkbox"> <span>Plug pin 5 to ESP32 GND: <strong>beeps</strong></span></label></li>
+    <li><label><input type="checkbox"> <span>Plug pin 6 to module CANH: <strong>beeps</strong></span></label></li>
+    <li><label><input type="checkbox"> <span>Plug pin 14 to module CANL: <strong>beeps</strong></span></label></li>
+    <li><label><input type="checkbox"> <span>Plug pin 16 to anything on either board: <strong>silent</strong></span></label></li>
+    <li><label><input type="checkbox"> <span>ESP32 3V3 to GND: <strong>silent</strong></span></label></li>
+    <li><label><input type="checkbox"> <span>Module CANH to CANL, on the resistance setting: <strong>not about 120 Ω</strong>. If it is, the 121 resistor is still there</span></label></li>
+    <li><label><input type="checkbox"> <span>Every unused wire is covered separately</span></label></li>
+  </ul>
+</section>
+
+<section>
+  <h2>5. First test in the car</h2>
+  <ol>
+    <li>Park, and switch the car <strong>off</strong>. GPIO23 stays empty.</li>
+    <li>Plug the ESP32 into the laptop first, then the OBD2 plug into the car.</li>
+    <li>Switch the car on and stay parked.</li>
+    <li>Open the reader's COM port in a serial terminal at 115200 baud and send <code>STATUS</code>. It must say <code>MODE LISTEN ONLY</code>.</li>
+    <li>Send <code>LISTEN10</code>. It listens for 10 seconds and lists what it heard. Nothing at all is a possible result too.</li>
+    <li>When finished, switch the car off, then unplug from the car.</li>
+  </ol>
+  <p style="margin:12px 0 0"><strong>Stop and unplug</strong> if a new warning light appears, or if anything gets warm or smells.</p>
+</section>
+
+<p class="muted" style="margin-top:20px">This reader has not been tried on a car yet. It is an unofficial project, and you use it at your own risk. More detail is in the <a href="README.md" style="color:inherit">firmware notes</a>.</p>
+</main>
+</body>
+</html>

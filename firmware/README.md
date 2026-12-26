@@ -16,6 +16,8 @@ An ESP32 that can listen to the car's CAN network and read one module at a time,
 
 ## Wiring
 
+Prefer pictures? Download and open [`wiring.html`](wiring.html) for a step-by-step guide.
+
 | From | To |
 |---|---|
 | ESP32 3V3 | Module 3V3 |
