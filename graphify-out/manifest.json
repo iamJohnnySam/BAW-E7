@@ -1,0 +1,107 @@
+{
+  "/home/atom/dev/BAW-E7/firmware/can-reader/rules.h": {
+    "mtime": 1798278490.2268183,
+    "ast_hash": "c3bd2239713dee48d9ac9c5cb64f5e50",
+    "semantic_hash": "c3bd2239713dee48d9ac9c5cb64f5e50"
+  },
+  "/home/atom/dev/BAW-E7/recorder/record-drive.ps1": {
+    "mtime": 1798280644.684729,
+    "ast_hash": "4f3df83de718d054a9a221b8fdc131cd",
+    "semantic_hash": "4f3df83de718d054a9a221b8fdc131cd"
+  },
+  "/home/atom/dev/BAW-E7/README.md": {
+    "mtime": 1798280644.8192463,
+    "ast_hash": "2b03a4a311c62e250078140a9b06414d",
+    "semantic_hash": "2b03a4a311c62e250078140a9b06414d"
+  },
+  "/home/atom/dev/BAW-E7/SKILL.md": {
+    "mtime": 1798280141.3026154,
+    "ast_hash": "89574b2c63e5c987ec2903266df61fc3",
+    "semantic_hash": "89574b2c63e5c987ec2903266df61fc3"
+  },
+  "/home/atom/dev/BAW-E7/dashboard/index.html": {
+    "mtime": 1798278531.4847531,
+    "ast_hash": "630d906f9fd57d15968d622a1e820932",
+    "semantic_hash": "630d906f9fd57d15968d622a1e820932"
+  },
+  "/home/atom/dev/BAW-E7/firmware/README.md": {
+    "mtime": 1798283260.2452095,
+    "ast_hash": "99269a7c9e7322e9731394c1f7367821",
+    "semantic_hash": "99269a7c9e7322e9731394c1f7367821"
+  },
+  "/home/atom/dev/BAW-E7/firmware/wiring.html": {
+    "mtime": 1798283620.0850914,
+    "ast_hash": "f0edc945b0053f12022271a2dd482bfa",
+    "semantic_hash": "f0edc945b0053f12022271a2dd482bfa"
+  },
+  "/home/atom/dev/BAW-E7/references/charging-and-battery-care.md": {
+    "mtime": 1798264541.1944423,
+    "ast_hash": "df818c2293b11283a4c5077cd082c93f",
+    "semantic_hash": "df818c2293b11283a4c5077cd082c93f"
+  },
+  "/home/atom/dev/BAW-E7/references/cluster-warning-lights-and-fault-codes.md": {
+    "mtime": 1795740875.3743804,
+    "ast_hash": "03ef5d27ca564032aaf956c10d604a2b",
+    "semantic_hash": "03ef5d27ca564032aaf956c10d604a2b"
+  },
+  "/home/atom/dev/BAW-E7/references/contacts-and-resources.md": {
+    "mtime": 1795740875.3783803,
+    "ast_hash": "5d97acd0d50ef7d0d5899c1112968689",
+    "semantic_hash": "5d97acd0d50ef7d0d5899c1112968689"
+  },
+  "/home/atom/dev/BAW-E7/references/controls-keys-and-infotainment.md": {
+    "mtime": 1795740908.4896436,
+    "ast_hash": "3e400a6347ae9de92a0d414d936d4ca4",
+    "semantic_hash": "3e400a6347ae9de92a0d414d936d4ca4"
+  },
+  "/home/atom/dev/BAW-E7/references/driving.md": {
+    "mtime": 1795740875.3863802,
+    "ast_hash": "4183ee9e317d4533f0446124ec77a71d",
+    "semantic_hash": "4183ee9e317d4533f0446124ec77a71d"
+  },
+  "/home/atom/dev/BAW-E7/references/field-notes.md": {
+    "mtime": 1798276967.8566897,
+    "ast_hash": "eb4fa1071aea744a24179e592b4a0167",
+    "semantic_hash": "eb4fa1071aea744a24179e592b4a0167"
+  },
+  "/home/atom/dev/BAW-E7/references/fuses-12v-battery-and-bulbs.md": {
+    "mtime": 1795740875.3863802,
+    "ast_hash": "68cf2f02458428657519226c45bdd855",
+    "semantic_hash": "68cf2f02458428657519226c45bdd855"
+  },
+  "/home/atom/dev/BAW-E7/references/maintenance.md": {
+    "mtime": 1795740875.3903801,
+    "ast_hash": "7b2f894d6f5dcbeb2e9dd727b508254e",
+    "semantic_hash": "7b2f894d6f5dcbeb2e9dd727b508254e"
+  },
+  "/home/atom/dev/BAW-E7/references/obd2-and-diagnostics.md": {
+    "mtime": 1798276967.8806627,
+    "ast_hash": "a9e404d3c230a7d19d23e41fdd5e9071",
+    "semantic_hash": "a9e404d3c230a7d19d23e41fdd5e9071"
+  },
+  "/home/atom/dev/BAW-E7/references/obd2-zeros-research.md": {
+    "mtime": 1798276967.9140203,
+    "ast_hash": "498ee54bef447a30b273abd9aea92ddc",
+    "semantic_hash": "498ee54bef447a30b273abd9aea92ddc"
+  },
+  "/home/atom/dev/BAW-E7/references/overview.md": {
+    "mtime": 1795740908.5016434,
+    "ast_hash": "ad2448442963c000b6836e9c5a72899b",
+    "semantic_hash": "ad2448442963c000b6836e9c5a72899b"
+  },
+  "/home/atom/dev/BAW-E7/references/safety-and-emergency.md": {
+    "mtime": 1795740875.4023798,
+    "ast_hash": "016f500eced98e6976fb953c9f0915ba",
+    "semantic_hash": "016f500eced98e6976fb953c9f0915ba"
+  },
+  "/home/atom/dev/BAW-E7/references/specifications.md": {
+    "mtime": 1795740875.4183795,
+    "ast_hash": "8141cfe7efc547096ddc75009b6e537f",
+    "semantic_hash": "8141cfe7efc547096ddc75009b6e537f"
+  },
+  "/home/atom/dev/BAW-E7/references/warranty.md": {
+    "mtime": 1795740875.4183795,
+    "ast_hash": "efdb16c0000b7ccc8ac6d5f32be73070",
+    "semantic_hash": "efdb16c0000b7ccc8ac6d5f32be73070"
+  }
+}

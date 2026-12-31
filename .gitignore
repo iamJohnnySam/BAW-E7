@@ -1,3 +1,9 @@
 # Kept on this computer only: recordings, the ESP32 backup, build tools and test files
 local/
 recorder/recordings/
+
+# graphify (keep the index, ignore volatile working files)
+graphify-out/cache/
+graphify-out/.graphify_*
+graphify-out/.needs_update
+graphify-out/.vocab.txt
